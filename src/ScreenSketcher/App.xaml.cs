@@ -1,4 +1,4 @@
-﻿using ScreenSketcher.ViewModels;
+using ScreenSketcher.ViewModels;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
