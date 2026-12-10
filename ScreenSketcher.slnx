@@ -3,11 +3,17 @@
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path="ClearBuildFiles.bat" />
+    <File Path="CHANGELOG.md" />
     <File Path="LICENSE.txt" />
     <File Path="README.md" />
+    <File Path="SECURITY.md" />
   </Folder>
   <Folder Name="/Solution Items/.github/">
     <File Path=".github/FUNDING.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/workflows/">
+    <File Path=".github/workflows/ci.yml" />
+    <File Path=".github/workflows/release.yml" />
   </Folder>
   <Folder Name="/Solution Items/setup/">
     <File Path="setup/setup.iss" />

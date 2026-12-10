@@ -1,33 +1,28 @@
 @ECHO OFF
+REM Deletes build output and IDE cache folders. Folders that do not exist are skipped.
 pushd "%~dp0"
 ECHO.
-ECHO Deleting all build output files from the ScreenSketcher project...
-ECHO.
 
-ECHO Deleting the entire BIN folder for ScreenSketcher...
-RMDIR /S /Q ".\src\ScreenSketcher\bin"
-ECHO BIN folder deleted.
-ECHO.
+CALL :clean "src\ScreenSketcher\bin"
+CALL :clean "src\ScreenSketcher\obj"
+CALL :clean "publish"
+CALL :clean "setup_output"
+CALL :clean ".vs"
 
-ECHO Deleting the entire OBJ folder for ScreenSketcher...
-RMDIR /S /Q ".\src\ScreenSketcher\obj"
-ECHO OBJ folder deleted.
+popd
+ECHO Done.
 ECHO.
+EXIT /B 0
 
-ECHO Deleting the project .vs folder...
-RMDIR /S /Q ".\src\.vs"
-ECHO Project .vs folder deleted.
-ECHO.
-
-ECHO Deleting the root .vs folder...
-RMDIR /S /Q ".\.vs"
-ECHO Root .vs folder deleted.
-ECHO.
-
-ECHO Deleting the setup_output folder...
-RMDIR /S /Q ".\setup_output"
-ECHO setup_output folder deleted.
-ECHO.
-
-ECHO All specified directories have been deleted.
-ECHO.
+:clean
+IF NOT EXIST "%~1" (
+    ECHO Skipped %~1 ^(not found^)
+    EXIT /B 0
+)
+RMDIR /S /Q "%~1"
+IF EXIST "%~1" (
+    ECHO FAILED to delete %~1 ^(is a file or program still using it?^)
+) ELSE (
+    ECHO Deleted %~1
+)
+EXIT /B 0
