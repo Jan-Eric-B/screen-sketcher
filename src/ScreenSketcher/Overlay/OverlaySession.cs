@@ -97,7 +97,7 @@ internal sealed class OverlaySession
     /// <summary>
     /// Hides the overlay and keeps the drawing
     /// </summary>
-    public void Close()
+    private void Close()
     {
         if (_windowClosed || CurrentState != State.Active)
             return;
@@ -125,62 +125,42 @@ internal sealed class OverlaySession
     /// Asks where to save and writes the screenshot with the drawing as a PNG.
     /// When the image was saved, clears the drawing and closes the overlay; on cancel or error the overlay stays open as it is.
     /// </summary>
-    public async Task<SaveResult> SaveAsync()
+    private async Task SaveAsync()
     {
         if (CurrentState != State.Active)
-            return new SaveResult.Cancelled();
+            return;
 
         CurrentState = State.Saving;
-        SaveResult result;
+        string? path;
 
         try
         {
-            string? path = SaveDialog.AskForPngPath(_window);
-            if (path is null)
-            {
-                result = new SaveResult.Cancelled();
-            }
-            else
-            {
-                BitmapSource image = _window.RenderSketch();
-                await PngFile.WriteAsync(path, image);
-                result = new SaveResult.Saved(path);
-            }
+            path = await SketchFile.SaveAsync(_window, _window.RenderSketch());
         }
         catch (Exception ex)
         {
-            result = new SaveResult.Failed(ex);
+            ErrorLog.Write(ex, "Saving the screenshot failed");
+            UserMessage.Show(_window, $"The screenshot could not be saved. Check that you may write to that folder and that the disk has room, then try again.\n\n{UserMessage.LogHint}", MessageBoxImage.Warning);
+            return;
         }
         finally
         {
             CurrentState = State.Active;
         }
 
-        switch (result)
-        {
-            case SaveResult.Saved saved:
-                _viewModel.ResetDrawing();
-                Close();
-                _trayIcon.NotifySaved(saved.Path);
-                break;
+        if (path is null)
+            return;
 
-            case SaveResult.Failed failed:
-                ErrorLog.Write(failed.Error, "Saving the screenshot failed");
-                UserMessage.Show(_window, $"The screenshot could not be saved. Check that you may write to that folder and that the disk has room, then try again.\n\n{UserMessage.LogHint}", MessageBoxImage.Warning);
-                break;
-
-            case SaveResult.Cancelled:
-                break;
-        }
-
-        return result;
+        _viewModel.ResetDrawing();
+        Close();
+        _trayIcon.NotifySaved(path);
     }
 
     /// <summary>
     /// Puts the screenshot with the drawing on the clipboard and closes the overlay, keeping the drawing like Esc does.
     /// If that fails (usually because another app holds the clipboard), says so and leaves the overlay open as it is.
     /// </summary>
-    public void Copy()
+    private void Copy()
     {
         if (CurrentState != State.Active)
             return;

@@ -1,21 +1,34 @@
 using Ookii.Dialogs.Wpf;
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 
 namespace ScreenSketcher.Services;
 
 /// <summary>
-/// Asks the user where to save the sketch. Starts in the folder of the last save during this run of the app,
+/// Saves the sketch as a PNG file where the user chooses. The dialog starts in the folder of the last save during this run of the app,
 /// or in Pictures\ScreenSketcher the first time. Nothing is stored between runs.
 /// </summary>
-internal static class SaveDialog
+internal static class SketchFile
 {
     private static string? s_lastFolder;
 
     /// <summary>
-    /// Shows the save dialog for a PNG file. Returns the chosen path, or null when the user cancels.
+    /// Asks where to save and writes the image there as a PNG. Returns the path, or null when the user cancels.
+    /// The file is encoded and written on a background thread, so the UI stays responsive; the image must be frozen.
+    /// Throws when the file cannot be written.
     /// </summary>
-    public static string? AskForPngPath(Window owner)
+    public static async Task<string?> SaveAsync(Window owner, BitmapSource image)
+    {
+        string? path = AskForPath(owner);
+        if (path is null)
+            return null;
+
+        await Task.Run(() => WritePng(path, image));
+        return path;
+    }
+
+    private static string? AskForPath(Window owner)
     {
         string fileName = $"ScreenSketch_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png";
 
@@ -35,6 +48,15 @@ internal static class SaveDialog
 
         s_lastFolder = Path.GetDirectoryName(dialog.FileName);
         return dialog.FileName;
+    }
+
+    private static void WritePng(string path, BitmapSource image)
+    {
+        PngBitmapEncoder encoder = new();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+
+        using FileStream stream = new(path, FileMode.Create);
+        encoder.Save(stream);
     }
 
     /// <summary>
