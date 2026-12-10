@@ -131,6 +131,11 @@ internal sealed class OverlaySession
             return;
 
         CurrentState = State.Saving;
+
+        // The PNG is written after the dialog closes, and a successful save clears the drawing, so no input may change it
+        // until then: a disabled window takes no mouse, pen or keyboard input. It stays disabled for the whole save,
+        // dialog included (which is modal anyway), so the toolbar does not flash between the dialog and the write.
+        _window.IsEnabled = false;
         string? path;
 
         try
@@ -145,6 +150,9 @@ internal sealed class OverlaySession
         }
         finally
         {
+            // Disabling took the keyboard focus away, and the window's shortcuts only work while it has it
+            _window.IsEnabled = true;
+            _window.Focus();
             CurrentState = State.Active;
         }
 
