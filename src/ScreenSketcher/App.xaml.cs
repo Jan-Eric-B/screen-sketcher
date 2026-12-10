@@ -3,13 +3,9 @@ using ScreenSketcher.Overlay;
 using ScreenSketcher.Services;
 using ScreenSketcher.ViewModels;
 using ScreenSketcher.Views;
-using CommunityToolkit.Mvvm.Input;
-using H.NotifyIcon;
+using ScreenSketcher.Tray;
 using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace ScreenSketcher;
@@ -29,7 +25,7 @@ public sealed partial class App : Application
     private OverlayWindow? _overlayWindow;
     private OverlaySession? _overlaySession;
     private HotkeyService? _hotkey;
-    private TaskbarIcon? _trayIcon;
+    private AppTrayIcon? _trayIcon;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -45,9 +41,8 @@ public sealed partial class App : Application
 
         OverlayViewModel viewModel = new();
         _overlayWindow = new OverlayWindow(viewModel);
+        _trayIcon = new AppTrayIcon(() => _overlaySession?.Open(), () => Shutdown(), _overlayWindow);
         _overlaySession = new OverlaySession(_overlayWindow, viewModel);
-
-        _trayIcon = CreateTrayIcon();
 
         RegisterHotkey();
         ListenForSecondInstance();
@@ -180,44 +175,5 @@ public sealed partial class App : Application
                 $"{reason}\n\nScreenSketcher keeps running. You can open the drawing overlay from its icon in the notification area.",
                 MessageBoxImage.Warning);
         }
-    }
-
-    private TaskbarIcon CreateTrayIcon()
-    {
-        MenuItem open = new() { Header = $"Open ({HotkeyService.DisplayText})" };
-        open.Click += (_, _) => _overlaySession?.Open();
-
-        MenuItem close = new() { Header = "Close" };
-        close.Click += (_, _) => Shutdown();
-
-        TaskbarIcon icon = new()
-        {
-            IconSource = LoadTrayIconFrame(),
-            ToolTipText = "ScreenSketcher",
-            ContextMenu = new ContextMenu { Items = { open, close } },
-            LeftClickCommand = new RelayCommand(() => _overlaySession?.Open()),
-            NoLeftClickDelay = true,
-        };
-
-        // There is no visible window that would create the icon, and efficiency mode would throttle the overlay
-        icon.ForceCreate(enablesEfficiencyMode: false);
-        return icon;
-    }
-
-    /// <summary>
-    /// The ico holds several sizes; hand the tray the frame that fits the small icon size at the current DPI,
-    /// so Windows does not have to scale a larger one
-    /// </summary>
-    private BitmapFrame LoadTrayIconFrame()
-    {
-        BitmapDecoder decoder = BitmapDecoder.Create(
-            new Uri("pack://application:,,,/Resources/Icons/Icon.ico"),
-            BitmapCreateOptions.None,
-            BitmapCacheOption.OnLoad);
-
-        double pixels = SystemParameters.SmallIconWidth * VisualTreeHelper.GetDpi(_overlayWindow!).DpiScaleX;
-
-        return decoder.Frames.OrderBy(frame => frame.PixelWidth).FirstOrDefault(frame => frame.PixelWidth >= pixels - 0.5)
-            ?? decoder.Frames[^1];
     }
 }

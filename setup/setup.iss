@@ -40,6 +40,10 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequiredOverridesAllowed=dialog
+; The autostart value below goes to HKCU even in administrative install mode, because the app reads and changes it there itself
+; (tray menu "Start with Windows"). That is the right user when the one who runs Setup is the one who uses the app, the normal case.
+; Without this the compiler warns about writing to a per-user area in administrative install mode.
+UsedUserAreasWarning=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
@@ -51,7 +55,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "startup"; Description: "Start ScreenSketcher when Windows starts"; GroupDescription: "Startup:"
 
+[Registry]
+; The same value the app writes from its tray menu (Services/Autostart.cs); keep both in sync
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#MyAppName}"; ValueData: """{app}\{#MyAppExeName}"""; Tasks: startup; Flags: uninsdeletevalue
+
 [InstallDelete]
+; Versions up to 0.0.x started the app through a shortcut in the Startup folder (per user, or for all users after an administrator install)
+Type: files; Name: "{userstartup}\{#MyAppName}.lnk"
+Type: files; Name: "{commonstartup}\{#MyAppName}.lnk"
 ; Remove files that earlier versions (0.0.x) installed next to the exe and that the current build no longer uses
 Type: files; Name: "{app}\*.dll"
 Type: files; Name: "{app}\ScreenSketcher.deps.json"
@@ -67,8 +78,6 @@ Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
-Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startup; Check: not IsAdminInstallMode
-Name: "{commonstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startup; Check: IsAdminInstallMode
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
