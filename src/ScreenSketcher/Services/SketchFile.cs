@@ -1,4 +1,4 @@
-using Ookii.Dialogs.Wpf;
+using Microsoft.Win32;
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
@@ -32,15 +32,16 @@ internal static class SketchFile
     {
         string fileName = $"ScreenSketch_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png";
 
-        VistaSaveFileDialog dialog = new()
+        SaveFileDialog dialog = new()
         {
             Filter = "PNG image (*.png)|*.png",
             DefaultExt = "png",
+            AddExtension = true,
 
-            // A full path makes the dialog open in that folder. InitialDirectory would only be a default
-            // that Windows overrides with the folder it remembers from the last time.
-            FileName = Path.Combine(StartFolder(), fileName),
-            AddExtension = true
+            // InitialDirectory always opens the dialog in that folder; DefaultDirectory would only be used
+            // when Windows remembers no folder from an earlier save in this app
+            InitialDirectory = StartFolder(),
+            FileName = fileName
         };
 
         if (dialog.ShowDialog(owner) != true)
