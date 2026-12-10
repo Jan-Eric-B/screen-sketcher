@@ -298,6 +298,10 @@ namespace ScreenSketcher.ViewModels
                 BitmapSource screenshot = Win32ScreenCaptureService.CaptureScreen();
                 result = await FileSystemInfoService.SaveImageAsync(screenshot);
             }
+            catch (Exception ex)
+            {
+                result = new SaveResult.Failed(ex);
+            }
             finally
             {
                 BorderColor = originalBorderColor;
@@ -312,6 +316,7 @@ namespace ScreenSketcher.ViewModels
                     break;
 
                 case SaveResult.Failed failed:
+                    ErrorLog.Write(failed.Error, "Saving the screenshot failed");
                     System.Windows.MessageBox.Show(System.Windows.Application.Current.MainWindow, $"The screenshot could not be saved.\n\n{failed.Error.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
                     break;
 

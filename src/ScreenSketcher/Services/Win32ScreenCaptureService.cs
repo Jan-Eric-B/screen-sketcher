@@ -61,11 +61,6 @@ namespace ScreenSketcher.Services
             {
                 return CaptureScreenToImage(desktopDC, memoryDC, screenSize);
             }
-            catch (Exception ex)
-            {
-                System.Windows.MessageBox.Show("An Error occured: " + ex);
-                throw;
-            }
             finally
             {
                 ReleaseDC(desktopWindow, desktopDC);
@@ -99,11 +94,6 @@ namespace ScreenSketcher.Services
                 }
 
                 return Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            }
-            catch (Exception ex)
-            {
-                System.Windows.MessageBox.Show("An Error occured: " + ex);
-                throw;
             }
             finally
             {

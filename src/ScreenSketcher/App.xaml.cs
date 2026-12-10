@@ -1,8 +1,10 @@
+using ScreenSketcher.Services;
 using ScreenSketcher.ViewModels;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 
 namespace ScreenSketcher
 {
@@ -29,6 +31,8 @@ namespace ScreenSketcher
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            RegisterErrorHandlers();
+
             base.OnStartup(e);
 
             _mainWindow = new();
@@ -48,6 +52,69 @@ namespace ScreenSketcher
             RegisterHotKey();
             MainWindow_Hide();
         }
+
+        #region Error Handling
+
+        private void RegisterErrorHandlers()
+        {
+            DispatcherUnhandledException += OnDispatcherUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+            TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        }
+
+        /// <summary>
+        /// UI thread
+        /// </summary>
+        private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+        {
+            e.Handled = true;
+            ErrorLog.Write(e.Exception, "Unhandled exception on the UI thread");
+            RemoveTrayIcon();
+            _mainWindow?.Hide();
+
+            System.Windows.MessageBox.Show(
+                $"Screen Sketcher ran into an unexpected problem and has to close.\n\nDetails were written to:\n{ErrorLog.FilePath}",
+                "Screen Sketcher",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            Shutdown(1);
+        }
+
+        /// <summary>
+        /// Background thread
+        /// </summary>
+        private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+        {
+            if (e.ExceptionObject is Exception exception)
+            {
+                ErrorLog.Write(exception, "Unhandled exception on a background thread");
+            }
+            RemoveTrayIcon();
+        }
+
+        /// <summary>
+        /// Faulted task not awaited
+        /// </summary>
+        private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+        {
+            ErrorLog.Write(e.Exception, "Unobserved task exception");
+            e.SetObserved();
+        }
+
+        private void RemoveTrayIcon()
+        {
+            try
+            {
+                _notifyIcon?.Dispose();
+            }
+            catch (Exception)
+            {
+                // Best effort while the app is already failing
+            }
+        }
+
+        #endregion Error Handling
 
         #region Hotkey
 
