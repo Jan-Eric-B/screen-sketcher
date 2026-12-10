@@ -56,8 +56,24 @@ internal static class SketchFile
         PngBitmapEncoder encoder = new();
         encoder.Frames.Add(BitmapFrame.Create(image));
 
-        using FileStream stream = new(path, FileMode.Create);
-        encoder.Save(stream);
+        // Writes a temporary file next to the target and replaces the target only once it is complete,
+        // so a failed write never destroys the file the user chose to replace
+        string tempPath = path + ".tmp";
+        try
+        {
+            using (FileStream stream = new(tempPath, FileMode.Create))
+            {
+                encoder.Save(stream);
+            }
+            File.Move(tempPath, path, overwrite: true);
+        }
+        catch
+        {
+            // Cleaning up must not hide the error that made the save fail
+            try { File.Delete(tempPath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            throw;
+        }
     }
 
     /// <summary>
