@@ -1,3 +1,4 @@
+using ScreenSketcher.Overlay;
 using ScreenSketcher.Services;
 using ScreenSketcher.ViewModels;
 using System.IO;
@@ -8,14 +9,12 @@ using System.Windows.Threading;
 
 namespace ScreenSketcher
 {
-    public partial class App : System.Windows.Application, IDisposable
+    /// <summary>
+    /// Composition root: wires the overlay, the tray icon and the global hotkey, and cleans up on exit
+    /// </summary>
+    public partial class App : System.Windows.Application
     {
-        private bool _disposed;
-        private NotifyIcon? _notifyIcon;
-        private MainWindow _mainWindow = null!;
-        private Icon? _trayIcon;
-        private HwndSource? _source;
-        private const int HOTKEY_ID = 9000;
+        private const int HotkeyId = 9000;
 
         // Also used by the installer's AppMutex
         private const string SingleInstanceMutexName = "ScreenSketcher.SingleInstance";
@@ -23,6 +22,12 @@ namespace ScreenSketcher
         private Mutex? _singleInstanceMutex;
         private EventWaitHandle? _activateEvent;
         private RegisteredWaitHandle? _activateWait;
+
+        private MainWindow? _overlayWindow;
+        private OverlaySession? _overlaySession;
+        private HwndSource? _hotkeySource;
+        private Icon? _trayIcon;
+        private NotifyIcon? _notifyIcon;
 
         [DllImport("User32.dll", SetLastError = true)]
         private static extern bool RegisterHotKey(
@@ -48,22 +53,30 @@ namespace ScreenSketcher
                 return;
             }
 
-            _mainWindow = new();
+            MainWindowViewModel viewModel = new();
+            _overlayWindow = new MainWindow(viewModel);
+            _overlaySession = new OverlaySession(_overlayWindow, viewModel);
 
             string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Icons", "Icon.ico");
             _trayIcon = new(fileName: iconPath);
-
-            _notifyIcon = CreateNotifyIcon();
+            _notifyIcon = CreateNotifyIcon(_trayIcon);
             _notifyIcon.MouseDown += OnNotifyIconMouseDown;
 
-            // Create message-only window for hotkey registration
-            WindowInteropHelper? wndHelper = new(_mainWindow);
-            HwndSource? source = HwndSource.FromHwnd(wndHelper.EnsureHandle());
-            _source = source;
-            source.AddHook(HwndHook);
+            RegisterHotKey(_overlayWindow);
+            ListenForSecondInstance();
+        }
 
-            RegisterHotKey();
-            MainWindow_Hide();
+        protected override void OnExit(ExitEventArgs e)
+        {
+            // The overlay window is already closed here and its HwndSource belongs to WPF,
+            // so only release what the App created itself
+            _activateWait?.Unregister(null);
+            _activateEvent?.Dispose();
+            _singleInstanceMutex?.Dispose();
+            _notifyIcon?.Dispose();
+            _trayIcon?.Dispose();
+
+            base.OnExit(e);
         }
 
         #region Single Instance
@@ -79,14 +92,20 @@ namespace ScreenSketcher
                 return false;
             }
 
+            return true;
+        }
+
+        /// <summary>
+        /// A second instance signals the event and exits; this instance then opens its overlay
+        /// </summary>
+        private void ListenForSecondInstance()
+        {
             _activateWait = ThreadPool.RegisterWaitForSingleObject(
-                _activateEvent,
-                (_, _) => Dispatcher.BeginInvoke(OpenOverlayIfHidden),
+                _activateEvent!,
+                (_, _) => Dispatcher.BeginInvoke(() => _overlaySession?.Open()),
                 state: null,
                 millisecondsTimeOutInterval: Timeout.Infinite,
                 executeOnlyOnce: false);
-
-            return true;
         }
 
         #endregion Single Instance
@@ -108,7 +127,7 @@ namespace ScreenSketcher
             e.Handled = true;
             ErrorLog.Write(e.Exception, "Unhandled exception on the UI thread");
             RemoveTrayIcon();
-            _mainWindow?.Hide();
+            _overlayWindow?.Hide();
 
             System.Windows.MessageBox.Show(
                 $"Screen Sketcher ran into an unexpected problem and has to close.\n\nDetails were written to:\n{ErrorLog.FilePath}",
@@ -156,70 +175,67 @@ namespace ScreenSketcher
 
         #region Hotkey
 
-        private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        /// <summary>
+        /// Registers Ctrl+F8 on the overlay window's HWND, which exists from startup even while the window is hidden.
+        /// The registration is removed in WM_DESTROY of that window (see <see cref="HwndHook"/>).
+        /// </summary>
+        private void RegisterHotKey(MainWindow window)
         {
-            const int WM_HOTKEY = 0x0312;
-            switch (msg)
-            {
-                case WM_HOTKEY:
-                    switch (wParam.ToInt32())
-                    {
-                        case HOTKEY_ID:
-                            OpenOverlayIfHidden();
-                            handled = true;
-                            break;
-                    }
-                    break;
-            }
-            return IntPtr.Zero;
-        }
-
-        private void RegisterHotKey()
-        {
-            WindowInteropHelper? wndHelper = new(_mainWindow);
-
             const uint VK_F8 = 0x77;  // F8
             const uint MOD_CTRL = 0x0002; // CTRL
 
-            if (!RegisterHotKey(wndHelper.Handle, HOTKEY_ID, MOD_CTRL, VK_F8))
+            IntPtr hwnd = new WindowInteropHelper(window).EnsureHandle();
+            _hotkeySource = HwndSource.FromHwnd(hwnd);
+            _hotkeySource.AddHook(HwndHook);
+
+            if (!RegisterHotKey(hwnd, HotkeyId, MOD_CTRL, VK_F8))
             {
-                // handle error
                 System.Windows.MessageBox.Show("Failed to register hotkey (Ctrl+F8). The application may not work as expected.");
             }
         }
 
-        private void UnregisterHotKey()
+        private void UnregisterHotKey(IntPtr hwnd)
         {
-            if (_mainWindow != null)
-            {
-                WindowInteropHelper? wndHelper = new(_mainWindow);
-                UnregisterHotKey(wndHelper.Handle, HOTKEY_ID);
-            }
+            UnregisterHotKey(hwnd, HotkeyId);
+            _hotkeySource?.RemoveHook(HwndHook);
+            _hotkeySource = null;
         }
 
-        private void OpenOverlayIfHidden()
+        private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
-            if (_mainWindow.Visibility == Visibility.Hidden)
+            const int WM_DESTROY = 0x0002;
+            const int WM_HOTKEY = 0x0312;
+
+            switch (msg)
             {
-                MainWindow_Open();
+                case WM_HOTKEY when wParam.ToInt32() == HotkeyId:
+                    _overlaySession?.Toggle();
+                    handled = true;
+                    break;
+
+                // The last point where the HWND is still valid; by Window.Closed and App.OnExit it is gone
+                case WM_DESTROY:
+                    UnregisterHotKey(hwnd);
+                    break;
             }
+            return IntPtr.Zero;
         }
 
         #endregion Hotkey
 
         #region NotifyIcon
 
-        private NotifyIcon CreateNotifyIcon() => new()
+        private NotifyIcon CreateNotifyIcon(Icon icon) => new()
         {
-            Icon = _trayIcon,
+            Icon = icon,
             Visible = true,
             Text = "ScreenSketcher",
             ContextMenuStrip = new()
             {
                 Items =
                 {
-                    new ToolStripMenuItem("Open (CTRL + F8)", null, (s, ev) => MainWindow_Open()),
-                    new ToolStripMenuItem("Close", null, (s, ev) => Current.Shutdown())
+                    new ToolStripMenuItem("Open (CTRL + F8)", null, (s, ev) => _overlaySession?.Open()),
+                    new ToolStripMenuItem("Close", null, (s, ev) => Shutdown())
                 }
             },
         };
@@ -228,57 +244,10 @@ namespace ScreenSketcher
         {
             if (args.Button == MouseButtons.Left)
             {
-                MainWindow_Open();
+                _overlaySession?.Open();
             }
         }
 
         #endregion NotifyIcon
-
-        #region Window State
-
-        private void MainWindow_Open()
-        {
-            MainWindowViewModel.This.ResetDrawing();
-            _mainWindow.Visibility = Visibility.Visible;
-        }
-
-        private void MainWindow_Hide()
-        {
-            _mainWindow.Visibility = Visibility.Hidden;
-        }
-
-        protected override void OnExit(ExitEventArgs e)
-        {
-            Dispose();
-            base.OnExit(e);
-        }
-
-        #endregion Window State
-
-        #region Dispose
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (!_disposed && disposing)
-            {
-                UnregisterHotKey();
-                _source?.Dispose();
-                _notifyIcon?.Dispose();
-                _trayIcon?.Dispose();
-                _mainWindow?.Close();
-                _activateWait?.Unregister(null);
-                _activateEvent?.Dispose();
-                _singleInstanceMutex?.Dispose();
-                _disposed = true;
-            }
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        #endregion Dispose
     }
 }

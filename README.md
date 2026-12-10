@@ -43,14 +43,14 @@ Built with WPF, .NET 11 and the MVVM pattern. It lives in the system tray until 
 
 ## Usage
 
-| Shortcut                | Action                                                   |
-| ----------------------- | -------------------------------------------------------- |
-| `Ctrl + F8`             | Open the drawing overlay (or click the system tray icon) |
-| `Ctrl + Mouse wheel`    | Change the brush size                                    |
-| `Ctrl + Z` / `Ctrl + Y` | Undo / redo                                              |
-| `Ctrl + N`              | Start a new drawing                                      |
-| `Ctrl + S`              | Save the screenshot with your drawings                   |
-| `Esc`                   | Close and reset the overlay                              |
+| Shortcut                | Action                                                    |
+| ----------------------- | --------------------------------------------------------- |
+| `Ctrl + F8`             | Open or hide the drawing overlay (or click the tray icon) |
+| `Ctrl + Mouse wheel`    | Change the brush size                                     |
+| `Ctrl + Z` / `Ctrl + Y` | Undo / redo                                               |
+| `Ctrl + N`              | Start a new drawing                                       |
+| `Ctrl + S`              | Save the screenshot with your drawings                    |
+| `Esc`                   | Hide the overlay (the drawing is kept until `Ctrl + N`)   |
 
 Use the toolbar at the top of the screen to switch between tools and change the color.
 

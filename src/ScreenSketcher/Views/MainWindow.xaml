@@ -1,4 +1,5 @@
 ﻿<Window x:Class="ScreenSketcher.MainWindow"
+        x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -17,8 +18,8 @@
         ShowInTaskbar="False"
         Background="Transparent">
     <Window.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding EscapeCommand}" />
-        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+        <KeyBinding Key="Escape" Command="ApplicationCommands.Close" />
+        <KeyBinding Key="S" Modifiers="Control" Command="ApplicationCommands.Save" />
         <KeyBinding Key="N" Modifiers="Control" Command="{Binding ResetCommand}" />
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
         <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
@@ -30,6 +31,9 @@
             </ResourceDictionary.MergedDictionaries>
 
             <converter:ToolSelectedConverter x:Key="ToolSelectedConverter" />
+
+            <!-- Nearly transparent so the overlay receives mouse input -->
+            <SolidColorBrush x:Key="OverlayBackgroundBrush" Color="#01FFFFFF" />
 
             <!-- Style for tool buttons -->
             <Style x:Key="ToolButtonStyle" TargetType="Button">
@@ -61,10 +65,10 @@
 
     <Grid>
         <!-- Outer Border -->
-        <Border x:Name="brdMain" BorderBrush="{Binding BorderColor}" BorderThickness="{Binding BorderThickness}" Background="{Binding WindowBackgroundColor}">
+        <Border x:Name="brdMain" BorderBrush="Red" BorderThickness="2" Background="{StaticResource OverlayBackgroundBrush}">
             <InkCanvas Name="ikcMain"
            EditingMode="{Binding CanvasEditingMode}"
-           Background="{Binding WindowBackgroundColor}"
+           Background="{StaticResource OverlayBackgroundBrush}"
            Focusable="False"
            Cursor="Pen"
            Strokes="{Binding Strokes}"

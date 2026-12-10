@@ -1,23 +1,29 @@
 ﻿using ScreenSketcher.ViewModels;
 using System.Windows;
-using System.Windows.Data;
 
 namespace ScreenSketcher
 {
-    public partial class MainWindow : Window
+    /// <summary>
+    /// Overlay window. Its lifetime (show, hide, bounds) is owned by <see cref="Overlay.OverlaySession"/>.
+    /// </summary>
+    internal partial class MainWindow : Window
     {
-        public MainWindow()
-        {
-            DataContext = MainWindowViewModel.This;
-            InitializeComponent();
+        private readonly Thickness _chromeBorderThickness;
 
-            BindingOperations.SetBinding(brdToolbox, VisibilityProperty, new System.Windows.Data.Binding(nameof(MainWindowViewModel.ToolboxVisibility)) { Mode = BindingMode.TwoWay });
-            BindingOperations.SetBinding(this, VisibilityProperty, new System.Windows.Data.Binding(nameof(MainWindowViewModel.Visibility)) { Mode = BindingMode.TwoWay });
-            BindingOperations.SetBinding(this, WindowStateProperty, new System.Windows.Data.Binding(nameof(MainWindowViewModel.WindowState)) { Mode = BindingMode.TwoWay });
-            BindingOperations.SetBinding(this, LeftProperty, new System.Windows.Data.Binding(nameof(MainWindowViewModel.Left)) { Mode = BindingMode.TwoWay });
-            BindingOperations.SetBinding(this, TopProperty, new System.Windows.Data.Binding(nameof(MainWindowViewModel.Top)) { Mode = BindingMode.TwoWay });
-            BindingOperations.SetBinding(this, WidthProperty, new System.Windows.Data.Binding(nameof(MainWindowViewModel.Width)) { Mode = BindingMode.TwoWay });
-            BindingOperations.SetBinding(this, HeightProperty, new System.Windows.Data.Binding(nameof(MainWindowViewModel.Height)) { Mode = BindingMode.TwoWay });
+        public MainWindow(MainWindowViewModel viewModel)
+        {
+            InitializeComponent();
+            DataContext = viewModel;
+            _chromeBorderThickness = brdMain.BorderThickness;
+        }
+
+        /// <summary>
+        /// Shows or hides the drawing-mode border and the toolbox, which must not end up in a screenshot
+        /// </summary>
+        public void SetChromeVisible(bool visible)
+        {
+            brdMain.BorderThickness = visible ? _chromeBorderThickness : new Thickness(0);
+            brdToolbox.Visibility = visible ? Visibility.Visible : Visibility.Hidden;
         }
     }
 }

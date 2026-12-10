@@ -1,92 +1,20 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ScreenSketcher.Enums;
-using ScreenSketcher.Services;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 
 namespace ScreenSketcher.ViewModels
 {
+    /// <summary>
+    /// Drawing state of the overlay: tool, colour, size, strokes and undo history.
+    /// Window mechanics (showing, hiding, bounds, saving) live in <see cref="Overlay.OverlaySession"/>.
+    /// </summary>
     internal class MainWindowViewModel : ObservableObject
     {
-        #region Singleton
-
-        private static readonly MainWindowViewModel _this = new();
-        public static MainWindowViewModel This => _this;
-
-        #endregion Singleton
-
         #region Properties
-
-        #region Window
-
-        private Visibility _visibility;
-        public Visibility Visibility { get => _visibility; set => SetProperty(ref _visibility, value); }
-
-        private Visibility _toolboxVisibility;
-        public Visibility ToolboxVisibility { get => _toolboxVisibility; set => SetProperty(ref _toolboxVisibility, value); }
-
-        private WindowState _windowState;
-        public WindowState WindowState { get => _windowState; set => SetProperty(ref _windowState, value); }
-
-        private double _left, _top;
-        private double _width, _height;
-        public double Left { get => _left; set => SetProperty(ref _left, value); }
-        public double Top { get => _top; set => SetProperty(ref _top, value); }
-        public double Width { get => _width; set => SetProperty(ref _width, value); }
-        public double Height { get => _height; set => SetProperty(ref _height, value); }
-
-        private SolidColorBrush _borderColor = new(Colors.Red);
-
-        public SolidColorBrush BorderColor
-        {
-            get
-            {
-                return _borderColor;
-            }
-            set
-            {
-                if (SetProperty(ref _borderColor, value))
-                {
-                    OnPropertyChanged(nameof(BorderColor));
-                }
-            }
-        }
-
-        private int _borderThickness = 2;
-
-        public int BorderThickness
-        {
-            get => _borderThickness;
-            set
-            {
-                if (SetProperty(ref _borderThickness, value))
-                {
-                    OnPropertyChanged(nameof(BorderThickness));
-                }
-            }
-        }
-
-        private System.Windows.Media.Brush _windowBackgroundColor = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#01FFFFFF"));
-
-        public System.Windows.Media.Brush WindowBackgroundColor
-        {
-            get => _windowBackgroundColor;
-            set
-            {
-                if (SetProperty(ref _windowBackgroundColor, value))
-                {
-                    OnPropertyChanged(nameof(WindowBackgroundColor));
-                }
-            }
-        }
-
-        #endregion Window
 
         private int _drawingThickness = 20;
 
@@ -172,8 +100,6 @@ namespace ScreenSketcher.ViewModels
 
         #region Commands
 
-        public RelayCommand? EscapeCommand { get; private set; }
-        public AsyncRelayCommand? SaveCommand { get; private set; }
         public RelayCommand? ResetCommand { get; private set; }
 
         public RelayCommand<InkCanvasStrokeCollectedEventArgs>? StrokeCollectedCommand { get; private set; }
@@ -190,32 +116,12 @@ namespace ScreenSketcher.ViewModels
 
         public MainWindowViewModel()
         {
-            InitializeWindow();
             InitializeCommands();
             InitializeTools();
         }
 
-        private void InitializeWindow()
-        {
-            _left = 0;
-            _top = 0;
-
-            (double width, double height) = Win32ScreenCaptureService.GetPrimaryScreenSizeInDips();
-            Width = width;
-            Height = height;
-
-            _visibility = Visibility.Hidden;
-            _windowState = WindowState.Normal;
-        }
-
         private void InitializeCommands()
         {
-            // [ESC] Close window
-            EscapeCommand = new RelayCommand(CloseWindow);
-
-            // [CTRL + S] Save Screenshot
-            SaveCommand = new AsyncRelayCommand(SaveScreenshotAsync);
-
             // [CTRL + N] Reset Drawing
             ResetCommand = new RelayCommand(ResetDrawing);
 
@@ -274,75 +180,9 @@ namespace ScreenSketcher.ViewModels
             OnPropertyChanged(nameof(DrawingAttributes));
         }
 
-        private void CloseWindow()
-        {
-            ToggleVisibility();
-        }
-
-        private async Task SaveScreenshotAsync()
-        {
-            SolidColorBrush? originalBorderColor = BorderColor;
-            int originalBorderThickness = BorderThickness;
-            Visibility originalToolboxVisibility = ToolboxVisibility;
-            SaveResult result;
-
-            try
-            {
-                BorderColor = new SolidColorBrush(Colors.Transparent);
-                BorderThickness = 0;
-                ToolboxVisibility = Visibility.Hidden;
-
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
-                await Task.Delay(50);
-
-                BitmapSource screenshot = Win32ScreenCaptureService.CaptureScreen();
-                result = await FileSystemInfoService.SaveImageAsync(screenshot);
-            }
-            catch (Exception ex)
-            {
-                result = new SaveResult.Failed(ex);
-            }
-            finally
-            {
-                BorderColor = originalBorderColor;
-                BorderThickness = originalBorderThickness;
-                ToolboxVisibility = originalToolboxVisibility;
-            }
-
-            switch (result)
-            {
-                case SaveResult.Saved:
-                    ToggleVisibility(); // hides overlay and clears drawing
-                    break;
-
-                case SaveResult.Failed failed:
-                    ErrorLog.Write(failed.Error, "Saving the screenshot failed");
-                    System.Windows.MessageBox.Show(System.Windows.Application.Current.MainWindow, $"The screenshot could not be saved.\n\n{failed.Error.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    break;
-
-                case SaveResult.Cancelled:
-                    break;
-            }
-        }
-
         public void ResetDrawing()
         {
             Strokes.Clear();
-        }
-
-        private void ToggleVisibility()
-        {
-            if (Visibility == Visibility.Visible)
-            {
-                ResetDrawing();
-                Visibility = Visibility.Hidden;
-            }
-            else
-            {
-                ResetDrawing();
-                Visibility = Visibility.Visible;
-                WindowState = WindowState.Normal;
-            }
         }
 
         private void HandleMouseWheelScrolled(MouseWheelEventArgs? args)
