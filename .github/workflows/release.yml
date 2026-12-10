@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Check that the tag matches the project version
+        run: |
+          $version = ([xml](Get-Content src/ScreenSketcher/ScreenSketcher.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $tag = '${{ github.ref_name }}'.TrimStart('v')
+          if ($tag -ne $version) { throw "Tag '$tag' does not match csproj Version '$version'" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Publish
+        run: dotnet publish src/ScreenSketcher/ScreenSketcher.csproj -c Release -o publish -warnaserror
+
+      # Inno Setup 6 is preinstalled on the windows runner image.
+      - name: Build installer
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" setup\setup.iss'
+
+      - name: Package and checksum
+        run: |
+          Compress-Archive publish/ScreenSketcher.exe "setup_output/ScreenSketcher_Portable_$env:VERSION.zip"
+          Set-Location setup_output
+          Get-ChildItem *.exe, *.zip | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" setup_output/* --draft --title "ScreenSketcher $env:VERSION" --generate-notes
