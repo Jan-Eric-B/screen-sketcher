@@ -7,12 +7,10 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
     <!-- Needed by the code generated for LibraryImport -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Resources\Icons\Icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
 
   <!-- Version and metadata: the single source for the exe's file properties and the installer (setup/setup.iss reads them from the published exe) -->
@@ -42,7 +40,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Also loaded at run time (pack URI) for the tray icon; the exe icon comes from ApplicationIcon -->
+    <Resource Include="Resources\Icons\Icon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.161" />
     <PackageReference Include="Ookii.Dialogs.Wpf" Version="5.0.1" />
     <PackageReference Include="PixiEditor.ColorPicker" Version="3.4.2.3" />

@@ -3,8 +3,13 @@ using ScreenSketcher.Overlay;
 using ScreenSketcher.Services;
 using ScreenSketcher.ViewModels;
 using ScreenSketcher.Views;
+using CommunityToolkit.Mvvm.Input;
+using H.NotifyIcon;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace ScreenSketcher;
@@ -12,7 +17,7 @@ namespace ScreenSketcher;
 /// <summary>
 /// Composition root: wires the overlay, the tray icon and the global hotkey, and cleans up on exit
 /// </summary>
-public sealed partial class App : System.Windows.Application
+public sealed partial class App : Application
 {
     // Also used by the installer's AppMutex
     private const string SingleInstanceMutexName = "ScreenSketcher.SingleInstance";
@@ -24,8 +29,7 @@ public sealed partial class App : System.Windows.Application
     private OverlayWindow? _overlayWindow;
     private OverlaySession? _overlaySession;
     private HotkeyService? _hotkey;
-    private Icon? _trayIcon;
-    private NotifyIcon? _notifyIcon;
+    private TaskbarIcon? _trayIcon;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -43,10 +47,7 @@ public sealed partial class App : System.Windows.Application
         _overlayWindow = new OverlayWindow(viewModel);
         _overlaySession = new OverlaySession(_overlayWindow, viewModel);
 
-        // The exe carries the icon (ApplicationIcon), so no separate icon file is needed
-        _trayIcon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? SystemIcons.Application;
-        _notifyIcon = CreateNotifyIcon(_trayIcon);
-        _notifyIcon.MouseDown += OnNotifyIconMouseDown;
+        _trayIcon = CreateTrayIcon();
 
         RegisterHotkey();
         ListenForSecondInstance();
@@ -60,7 +61,6 @@ public sealed partial class App : System.Windows.Application
         _activateWait?.Unregister(null);
         _activateEvent?.Dispose();
         _singleInstanceMutex?.Dispose();
-        _notifyIcon?.Dispose();
         _trayIcon?.Dispose();
 
         base.OnExit(e);
@@ -110,7 +110,7 @@ public sealed partial class App : System.Windows.Application
         RemoveTrayIcon();
         _overlayWindow?.Hide();
 
-        System.Windows.MessageBox.Show(
+        MessageBox.Show(
             $"Screen Sketcher ran into an unexpected problem and has to close.\n\nDetails were written to:\n{ErrorLog.FilePath}",
             "Screen Sketcher",
             MessageBoxButton.OK,
@@ -144,7 +144,15 @@ public sealed partial class App : System.Windows.Application
     {
         try
         {
-            _notifyIcon?.Dispose();
+            // The icon is a WPF object bound to the UI thread; the process is about to die, so wait briefly at most
+            if (Dispatcher.CheckAccess())
+            {
+                _trayIcon?.Dispose();
+            }
+            else
+            {
+                Dispatcher.Invoke(() => _trayIcon?.Dispose(), DispatcherPriority.Send, CancellationToken.None, TimeSpan.FromSeconds(2));
+            }
         }
         catch (Exception)
         {
@@ -171,7 +179,7 @@ public sealed partial class App : System.Windows.Application
                 ? $"Another application already uses {HotkeyService.DisplayText}."
                 : $"{HotkeyService.DisplayText} could not be set up as a shortcut.\n\nDetails were written to:\n{ErrorLog.FilePath}";
 
-            System.Windows.MessageBox.Show(
+            MessageBox.Show(
                 $"{reason}\n\nScreen Sketcher keeps running. You can open the drawing overlay from its icon in the notification area.",
                 "Screen Sketcher",
                 MessageBoxButton.OK,
@@ -179,26 +187,42 @@ public sealed partial class App : System.Windows.Application
         }
     }
 
-    private NotifyIcon CreateNotifyIcon(Icon icon) => new()
+    private TaskbarIcon CreateTrayIcon()
     {
-        Icon = icon,
-        Visible = true,
-        Text = "ScreenSketcher",
-        ContextMenuStrip = new()
-        {
-            Items =
-            {
-                new ToolStripMenuItem($"Open ({HotkeyService.DisplayText})", null, (s, ev) => _overlaySession?.Open()),
-                new ToolStripMenuItem("Close", null, (s, ev) => Shutdown())
-            }
-        },
-    };
+        MenuItem open = new() { Header = $"Open ({HotkeyService.DisplayText})" };
+        open.Click += (_, _) => _overlaySession?.Open();
 
-    private void OnNotifyIconMouseDown(object? sender, MouseEventArgs args)
-    {
-        if (args.Button == MouseButtons.Left)
+        MenuItem close = new() { Header = "Close" };
+        close.Click += (_, _) => Shutdown();
+
+        TaskbarIcon icon = new()
         {
-            _overlaySession?.Open();
-        }
+            IconSource = LoadTrayIconFrame(),
+            ToolTipText = "ScreenSketcher",
+            ContextMenu = new ContextMenu { Items = { open, close } },
+            LeftClickCommand = new RelayCommand(() => _overlaySession?.Open()),
+            NoLeftClickDelay = true,
+        };
+
+        // There is no visible window that would create the icon, and efficiency mode would throttle the overlay
+        icon.ForceCreate(enablesEfficiencyMode: false);
+        return icon;
+    }
+
+    /// <summary>
+    /// The ico holds several sizes; hand the tray the frame that fits the small icon size at the current DPI,
+    /// so Windows does not have to scale a larger one
+    /// </summary>
+    private BitmapFrame LoadTrayIconFrame()
+    {
+        BitmapDecoder decoder = BitmapDecoder.Create(
+            new Uri("pack://application:,,,/Resources/Icons/Icon.ico"),
+            BitmapCreateOptions.None,
+            BitmapCacheOption.OnLoad);
+
+        double pixels = SystemParameters.SmallIconWidth * VisualTreeHelper.GetDpi(_overlayWindow!).DpiScaleX;
+
+        return decoder.Frames.OrderBy(frame => frame.PixelWidth).FirstOrDefault(frame => frame.PixelWidth >= pixels - 0.5)
+            ?? decoder.Frames[^1];
     }
 }

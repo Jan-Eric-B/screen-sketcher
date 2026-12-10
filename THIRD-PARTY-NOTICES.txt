@@ -8,12 +8,15 @@ own license, reproduced in full in this file.
 Components:
 
   1. CommunityToolkit.Mvvm 8.4.2            MIT
-  2. Microsoft.Xaml.Behaviors.Wpf 1.1.161   MIT
-  3. Ookii.Dialogs.Wpf 5.0.1                BSD-3-Clause
-  4. PixiEditor.ColorPicker 3.4.2.3         MIT
+  2. H.NotifyIcon.Wpf 2.4.1                 MIT
+     H.NotifyIcon 2.4.1                     MIT
+     H.GeneratedIcons.System.Drawing 2.4.1  MIT
+  3. Microsoft.Xaml.Behaviors.Wpf 1.1.161   MIT
+  4. Ookii.Dialogs.Wpf 5.0.1                BSD-3-Clause
+  5. PixiEditor.ColorPicker 3.4.2.3         MIT
      PixiEditor.ColorPicker.Models 1.0.11   MIT
-  5. .NET Runtime 11.0.0                    MIT (plus its third-party notices)
-  6. Windows Desktop Runtime 11.0.0         MIT (plus WPF and Windows Forms
+  6. .NET Runtime 11.0.0                    MIT (plus its third-party notices)
+  7. Windows Desktop Runtime 11.0.0         MIT (plus WPF and Windows Forms
      (WPF, Windows Forms)                   third-party notices)
 
 
@@ -184,7 +187,35 @@ SOFTWARE.
 END OF Sergio0694/ComputeSharp NOTICES AND INFORMATION
 
 ================================================================================
-2. Microsoft.Xaml.Behaviors.Wpf 1.1.161
+2. H.NotifyIcon.Wpf 2.4.1, H.NotifyIcon 2.4.1 and H.GeneratedIcons.System.Drawing 2.4.1
+https://github.com/HavenDV/H.NotifyIcon
+================================================================================
+
+MIT License
+
+Copyright (c) 2020 havendv
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+================================================================================
+3. Microsoft.Xaml.Behaviors.Wpf 1.1.161
 https://github.com/microsoft/XamlBehaviorsWpf
 ================================================================================
 
@@ -211,7 +242,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-3. Ookii.Dialogs.Wpf 5.0.1
+4. Ookii.Dialogs.Wpf 5.0.1
 https://github.com/ookii-dialogs/ookii-dialogs-wpf
 ================================================================================
 
@@ -248,7 +279,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ================================================================================
-4. PixiEditor.ColorPicker 3.4.2.3 and PixiEditor.ColorPicker.Models 1.0.11
+5. PixiEditor.ColorPicker 3.4.2.3 and PixiEditor.ColorPicker.Models 1.0.11
 https://github.com/PixiEditor/ColorPicker
 ================================================================================
 
@@ -276,7 +307,7 @@ SOFTWARE.
 
 
 ================================================================================
-5. .NET Runtime 11.0.0
+6. .NET Runtime 11.0.0
 https://github.com/dotnet/runtime
 ================================================================================
 
@@ -2009,7 +2040,7 @@ ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ================================================================================
-6. Windows Desktop Runtime 11.0.0 (WPF, Windows Forms)
+7. Windows Desktop Runtime 11.0.0 (WPF, Windows Forms)
 https://github.com/dotnet/wpf
 https://github.com/dotnet/winforms
 ================================================================================

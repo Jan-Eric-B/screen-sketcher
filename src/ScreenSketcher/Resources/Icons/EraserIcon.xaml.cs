@@ -1,6 +1,8 @@
-﻿namespace ScreenSketcher.Resources.Icons
+﻿using System.Windows.Controls;
+
+namespace ScreenSketcher.Resources.Icons
 {
-    public partial class EraserIcon : System.Windows.Controls.UserControl
+    public partial class EraserIcon : UserControl
     {
         public EraserIcon()
         {

@@ -74,7 +74,7 @@ internal sealed class OverlaySession
             _screenshot = null;
             _window.ClearScreenshot();
             ErrorLog.Write(ex, "Opening the overlay failed");
-            System.Windows.MessageBox.Show($"The drawing overlay could not be opened.\n\n{ex.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show($"The drawing overlay could not be opened.\n\n{ex.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -155,7 +155,7 @@ internal sealed class OverlaySession
 
             case SaveResult.Failed failed:
                 ErrorLog.Write(failed.Error, "Saving the screenshot failed");
-                System.Windows.MessageBox.Show(_window, $"The screenshot could not be saved.\n\n{failed.Error.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(_window, $"The screenshot could not be saved.\n\n{failed.Error.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
                 break;
 
             case SaveResult.Cancelled:

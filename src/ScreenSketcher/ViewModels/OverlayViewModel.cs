@@ -35,7 +35,7 @@ internal sealed partial class OverlayViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DrawingAttributes))]
-    public partial System.Windows.Media.Color CurrentColor { get; set; } = Colors.Red;
+    public partial Color CurrentColor { get; set; } = Colors.Red;
 
     // Only ChangeThickness writes this, and it clamps
     [ObservableProperty]
