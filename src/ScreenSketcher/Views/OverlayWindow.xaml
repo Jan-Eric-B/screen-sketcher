@@ -3,7 +3,6 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:views="clr-namespace:ScreenSketcher.Views"
         xmlns:viewModels="clr-namespace:ScreenSketcher.ViewModels"
@@ -111,19 +110,7 @@
                    Cursor="Pen"
                    Strokes="{Binding Strokes}"
                    DefaultDrawingAttributes="{Binding DrawingAttributes}"
-                   MouseWheel="InkCanvas_MouseWheel">
-            <i:Interaction.Triggers>
-                <i:EventTrigger EventName="PreviewMouseDown">
-                    <i:InvokeCommandAction Command="{Binding BeginGestureCommand}" />
-                </i:EventTrigger>
-                <i:EventTrigger EventName="PreviewMouseUp">
-                    <i:InvokeCommandAction Command="{Binding EndGestureCommand}" />
-                </i:EventTrigger>
-                <i:EventTrigger EventName="LostMouseCapture">
-                    <i:InvokeCommandAction Command="{Binding EndGestureCommand}" />
-                </i:EventTrigger>
-            </i:Interaction.Triggers>
-        </InkCanvas>
+                   MouseWheel="InkCanvas_MouseWheel" />
 
         <!-- Thin accent frame that marks the frozen screen as drawing mode, drawn over the canvas without taking input -->
         <Border BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="2" IsHitTestVisible="False" />

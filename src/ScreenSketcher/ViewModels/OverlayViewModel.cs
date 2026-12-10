@@ -89,12 +89,13 @@ internal sealed partial class OverlayViewModel : ObservableObject
         Strokes.StrokesChanged += (_, _) => ClearCommand.NotifyCanExecuteChanged();
     }
 
-    // A pointer gesture on the canvas (a stroke, one drag of the eraser) is one undo step
-    [RelayCommand]
-    private void BeginGesture() => _history.BeginGroup();
+    /// <summary>
+    /// A pointer gesture on the canvas (a stroke, one drag of the eraser) is one undo step: the view calls this when it
+    /// starts and <see cref="EndGesture"/> when it ends. Both can be called more than once per gesture.
+    /// </summary>
+    public void BeginGesture() => _history.BeginGroup();
 
-    [RelayCommand]
-    private void EndGesture() => _history.EndGroup();
+    public void EndGesture() => _history.EndGroup();
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo() => _history.Undo();

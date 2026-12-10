@@ -11,7 +11,7 @@ Components:
   2. H.NotifyIcon.Wpf 2.4.1                 MIT
      H.NotifyIcon 2.4.1                     MIT
      H.GeneratedIcons.System.Drawing 2.4.1  MIT
-  3. Microsoft.Xaml.Behaviors.Wpf 1.1.161   MIT
+  3. Microsoft.Xaml.Behaviors.Wpf 1.1.31    MIT
   4. PixiEditor.ColorPicker 3.4.2.3         MIT
      PixiEditor.ColorPicker.Models 1.0.11   MIT
   5. Fluent UI System Icons                 MIT (toolbar icons)
@@ -215,7 +215,7 @@ SOFTWARE.
 
 
 ================================================================================
-3. Microsoft.Xaml.Behaviors.Wpf 1.1.161
+3. Microsoft.Xaml.Behaviors.Wpf 1.1.31
 https://github.com/microsoft/XamlBehaviorsWpf
 ================================================================================
 

@@ -100,7 +100,7 @@ To build the installer, publish first, then compile `setup/setup.iss` (it packag
 | Library                                                                       | License            | Purpose                  |
 | ----------------------------------------------------------------------------- | ------------------ | ------------------------ |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet)           | MIT                | MVVM architecture        |
-| [Microsoft.Xaml.Behaviors.Wpf](https://github.com/microsoft/XamlBehaviorsWpf) | MIT                | Event to command binding |
+| [Microsoft.Xaml.Behaviors.Wpf](https://github.com/microsoft/XamlBehaviorsWpf) | MIT                | Used by PixiEditor.ColorPicker |
 | [PixiEditor.ColorPicker](https://github.com/PixiEditor/ColorPicker)           | MIT                | Color picker control     |
 | [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)  | MIT                | Toolbar icons            |
 | [Inno Setup](https://github.com/jrsoftware/issrc)                             | Inno Setup License | Windows installer        |

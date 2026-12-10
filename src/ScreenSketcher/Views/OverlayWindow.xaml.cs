@@ -35,6 +35,16 @@ internal sealed partial class OverlayWindow : Window
         Ink.EraserShape = viewModel.CreateEraserShape();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
+        // A drag of the eraser is one undo step. The handlers also take events marked as handled, which the canvas may do with
+        // the stylus input of a pen or touch, and mouse events promoted from the stylus are not raised then, so the stylus
+        // events are hooked as well. Starting or ending a gesture twice has no effect.
+        Ink.AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(OnGestureStart), handledEventsToo: true);
+        Ink.AddHandler(PreviewMouseUpEvent, new MouseButtonEventHandler(OnGestureEnd), handledEventsToo: true);
+        Ink.AddHandler(LostMouseCaptureEvent, new MouseEventHandler(OnGestureEnd), handledEventsToo: true);
+        Ink.AddHandler(PreviewStylusDownEvent, new StylusDownEventHandler(OnGestureStart), handledEventsToo: true);
+        Ink.AddHandler(PreviewStylusUpEvent, new StylusEventHandler(OnGestureEnd), handledEventsToo: true);
+        Ink.AddHandler(LostStylusCaptureEvent, new StylusEventHandler(OnGestureEnd), handledEventsToo: true);
+
         // Keyboard focus and screen readers land on the picker's inner button, which has no name of its own
         if (InkColorPicker.FindName("toggleButton") is UIElement colorButton)
         {
@@ -49,6 +59,10 @@ internal sealed partial class OverlayWindow : Window
             Ink.EraserShape = _viewModel.CreateEraserShape();
         }
     }
+
+    private void OnGestureStart(object sender, RoutedEventArgs e) => _viewModel.BeginGesture();
+
+    private void OnGestureEnd(object sender, RoutedEventArgs e) => _viewModel.EndGesture();
 
     // Ctrl + wheel changes the size of the brush
     private void InkCanvas_MouseWheel(object sender, MouseWheelEventArgs e)
