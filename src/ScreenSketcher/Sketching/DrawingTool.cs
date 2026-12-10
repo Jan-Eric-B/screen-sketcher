@@ -1,6 +1,6 @@
 ﻿namespace ScreenSketcher.Sketching;
 
-public enum DrawingTool
+internal enum DrawingTool
 {
     Brush,
     Highlighter,

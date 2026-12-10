@@ -86,8 +86,6 @@
                 </Setter>
             </Style>
 
-            <Style x:Key="ToolButtonStyle" TargetType="RadioButton" BasedOn="{StaticResource ToolbarButtonStyle}" />
-
             <!-- Vertical line between groups of the toolbar -->
             <Style x:Key="ToolbarSeparatorStyle" TargetType="Rectangle">
                 <Setter Property="Width" Value="1" />
@@ -130,17 +128,17 @@
                     Padding="4">
                 <StackPanel Orientation="Horizontal" AutomationProperties.Name="Drawing toolbar" KeyboardNavigation.TabNavigation="Cycle">
                     <!-- Tools -->
-                    <RadioButton Style="{StaticResource ToolButtonStyle}"
+                    <RadioButton Style="{StaticResource ToolbarButtonStyle}"
                                  Content="{StaticResource BrushIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Brush}}"
                                  AutomationProperties.Name="Brush"
                                  ToolTip="Brush" />
-                    <RadioButton Style="{StaticResource ToolButtonStyle}"
+                    <RadioButton Style="{StaticResource ToolbarButtonStyle}"
                                  Content="{StaticResource HighlighterIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Highlighter}}"
                                  AutomationProperties.Name="Highlighter"
                                  ToolTip="Highlighter" />
-                    <RadioButton Style="{StaticResource ToolButtonStyle}"
+                    <RadioButton Style="{StaticResource ToolbarButtonStyle}"
                                  Content="{StaticResource EraserIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Eraser}}"
                                  AutomationProperties.Name="Eraser"
