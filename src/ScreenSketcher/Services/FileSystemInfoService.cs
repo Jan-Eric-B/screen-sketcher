@@ -1,4 +1,4 @@
-﻿using Ookii.Dialogs.Wpf;
+using Ookii.Dialogs.Wpf;
 using System.IO;
 using System.Windows.Media.Imaging;
 
@@ -12,15 +12,25 @@ namespace ScreenSketcher.Services
         /// <summary>
         /// Show save dialog and saves image
         /// </summary>
-        public static async Task SaveImageAsync(BitmapSource image)
+        public static async Task<SaveResult> SaveImageAsync(BitmapSource image)
         {
-            VistaSaveFileDialog? saveFileDialog = CreateSaveFileDialog();
-            if (saveFileDialog.ShowDialog() != true) return;
+            VistaSaveFileDialog saveFileDialog = CreateSaveFileDialog();
+            if (saveFileDialog.ShowDialog() != true)
+                return new SaveResult.Cancelled();
 
-            await using FileStream? fileStream = new(saveFileDialog.FileName, FileMode.Create);
-            PngBitmapEncoder? encoder = new();
-            encoder.Frames.Add(BitmapFrame.Create(image));
-            encoder.Save(fileStream);
+            try
+            {
+                await using FileStream fileStream = new(saveFileDialog.FileName, FileMode.Create);
+                PngBitmapEncoder encoder = new();
+                encoder.Frames.Add(BitmapFrame.Create(image));
+                encoder.Save(fileStream);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return new SaveResult.Failed(ex);
+            }
+
+            return new SaveResult.Saved(saveFileDialog.FileName);
         }
 
         /// <summary>

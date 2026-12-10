@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ScreenSketcher.Enums;
 using ScreenSketcher.Services;
@@ -284,6 +284,7 @@ namespace ScreenSketcher.ViewModels
             SolidColorBrush? originalBorderColor = BorderColor;
             int originalBorderThickness = BorderThickness;
             Visibility originalToolboxVisibility = ToolboxVisibility;
+            SaveResult result;
 
             try
             {
@@ -295,15 +296,27 @@ namespace ScreenSketcher.ViewModels
                 await Task.Delay(50);
 
                 BitmapSource screenshot = Win32ScreenCaptureService.CaptureScreen();
-                await FileSystemInfoService.SaveImageAsync(screenshot);
+                result = await FileSystemInfoService.SaveImageAsync(screenshot);
             }
             finally
             {
-                ResetDrawing();
                 BorderColor = originalBorderColor;
                 BorderThickness = originalBorderThickness;
                 ToolboxVisibility = originalToolboxVisibility;
-                ToggleVisibility();
+            }
+
+            switch (result)
+            {
+                case SaveResult.Saved:
+                    ToggleVisibility(); // hides overlay and clears drawing
+                    break;
+
+                case SaveResult.Failed failed:
+                    System.Windows.MessageBox.Show(System.Windows.Application.Current.MainWindow, $"The screenshot could not be saved.\n\n{failed.Error.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    break;
+
+                case SaveResult.Cancelled:
+                    break;
             }
         }
 
@@ -352,7 +365,8 @@ namespace ScreenSketcher.ViewModels
 
         private void Undo()
         {
-            if (_undoStack.Count == 0) return;
+            if (_undoStack.Count == 0)
+                return;
 
             // Save current for redo
             _redoStack.Push(new StrokeCollection(Strokes));
@@ -367,7 +381,8 @@ namespace ScreenSketcher.ViewModels
 
         private void Redo()
         {
-            if (_redoStack.Count == 0) return;
+            if (_redoStack.Count == 0)
+                return;
 
             // Save current
             _undoStack.Push(new StrokeCollection(Strokes));
