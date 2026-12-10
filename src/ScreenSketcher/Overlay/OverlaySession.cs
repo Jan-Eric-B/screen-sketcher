@@ -2,6 +2,7 @@ using ScreenSketcher.Services;
 using ScreenSketcher.Views;
 using ScreenSketcher.ViewModels;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -10,7 +11,7 @@ using System.Windows.Media.Imaging;
 namespace ScreenSketcher.Overlay;
 
 /// <summary>
-/// Single owner of the overlay window: opens, closes, toggles and saves.
+/// Single owner of the overlay window: opens, closes, toggles, copies and saves.
 /// Nothing else shows or hides the window.
 /// Every open freezes a fresh screenshot of the monitor under the mouse pointer, and the user draws on that screenshot.
 /// Closing only hides the overlay; the drawing is kept for the next open until it is cleared or saved.
@@ -32,7 +33,7 @@ internal sealed class OverlaySession
     // The screenshot shown while the overlay is open
     private Screenshot? _screenshot;
 
-    // The toolbar buttons for Save and Close ask CanExecuteWhileActive, so they must ask again whenever the state changes
+    // The toolbar buttons for Copy, Save and Close ask CanExecuteWhileActive, so they must ask again whenever the state changes
     private State CurrentState
     {
         get => _currentState;
@@ -48,9 +49,11 @@ internal sealed class OverlaySession
         _window = window;
         _viewModel = viewModel;
 
-        // Esc and Ctrl+S in the window, and the toolbar buttons for them, are routed to the session
+        // Esc, Ctrl+S and Ctrl+C in the window, and the toolbar buttons for them, are routed to the session.
+        // The ink canvas has its own Copy binding for selected strokes, but it is not focusable, so Ctrl+C reaches the window.
         _window.CommandBindings.Add(new CommandBinding(ApplicationCommands.Close, (_, _) => Close(), CanExecuteWhileActive));
         _window.CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, async (_, _) => await SaveAsync(), CanExecuteWhileActive));
+        _window.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (_, _) => Copy(), CanExecuteWhileActive));
 
         _window.Closing += OnWindowClosing;
         _window.Closed += (_, _) => _windowClosed = true;
@@ -174,6 +177,33 @@ internal sealed class OverlaySession
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Puts the screenshot with the drawing on the clipboard and closes the overlay, keeping the drawing like Esc does.
+    /// If that fails (usually because another app holds the clipboard), says so and leaves the overlay open as it is.
+    /// </summary>
+    public void Copy()
+    {
+        if (CurrentState != State.Active || _screenshot is null)
+            return;
+
+        try
+        {
+            BitmapSource image = SketchRenderer.Render(_screenshot.Image, _viewModel.Strokes, VisualTreeHelper.GetDpi(_window));
+            Clipboard.SetImage(image);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write(ex, "Copying the screenshot to the clipboard failed");
+            string reason = ex is ExternalException
+                ? "Another app is using the clipboard. Please try again in a moment."
+                : ex.Message;
+            MessageBox.Show(_window, $"The screenshot could not be copied.\n\n{reason}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        Close();
     }
 
     private void CanExecuteWhileActive(object sender, CanExecuteRoutedEventArgs e)

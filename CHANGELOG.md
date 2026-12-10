@@ -8,7 +8,8 @@ All notable changes to ScreenSketcher are documented here. The format follows [K
 
 ### Added
 
-- Toolbar buttons for undo, redo, clear, save and close; their tooltips name the shortcuts.
+- Copy to clipboard with `Ctrl + C` or the toolbar: copies the screenshot with the drawing and hides the overlay.
+- Toolbar buttons for undo, redo, clear, copy, save and close; their tooltips name the shortcuts.
 
 ### Changed
 

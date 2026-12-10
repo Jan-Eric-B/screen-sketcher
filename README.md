@@ -7,7 +7,7 @@
 
 A lightweight Windows tool for drawing and highlighting directly on your screen.
 
-Press a hotkey, draw over whatever is on screen and save the result as a screenshot. Useful for presentations, demos or explaining something during a call.
+Press a hotkey, draw over whatever is on screen, then copy the result to the clipboard or save it as a screenshot. Useful for presentations, demos or explaining something during a call.
 
 <img src="docs/images/Showcase_Drawing.png" alt="ScreenSketcher - Drawing on screen">
 
@@ -20,6 +20,7 @@ Built with WPF, .NET 11 and the MVVM pattern. It lives in the system tray until 
 - **Color picker** - Pick any color, including transparency.
 - **Adjustable brush size** - Change the size on the fly with `Ctrl + Mouse wheel`.
 - **Undo / Redo** - Step back and forth through your strokes.
+- **Copy to clipboard** - Copy the screenshot with your drawings and paste it into a chat or an email.
 - **Save as PNG** - Save the screenshot together with your drawings (PNG is the only format).
 - **Global hotkey** - Open the drawing overlay from anywhere with `Ctrl + F8`.
 - **Starts with Windows** - Optional, selectable during installation.
@@ -55,10 +56,11 @@ Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If
 | `Ctrl + Mouse wheel`    | Change the brush size                                     |
 | `Ctrl + Z` / `Ctrl + Y` | Undo / redo                                               |
 | `Ctrl + N`              | Clear the drawing (`Ctrl + Z` brings it back)             |
+| `Ctrl + C`              | Copy the screenshot with your drawings to the clipboard   |
 | `Ctrl + S`              | Save the screenshot with your drawings                    |
 | `Esc`                   | Hide the overlay (the drawing is kept)                    |
 
-The toolbar at the top of the screen switches between tools, changes the color and has buttons for undo, redo, clear, save and close. Hover over a button to see its shortcut. The toolbar follows the Windows light or dark mode, accent color and contrast theme.
+The toolbar at the top of the screen switches between tools, changes the color and has buttons for undo, redo, clear, copy, save and close. Hover over a button to see its shortcut. The toolbar follows the Windows light or dark mode, accent color and contrast theme.
 
 ## Known limitations
 

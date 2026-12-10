@@ -20,6 +20,7 @@
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="ApplicationCommands.Close" />
         <KeyBinding Key="S" Modifiers="Control" Command="ApplicationCommands.Save" />
+        <KeyBinding Key="C" Modifiers="Control" Command="ApplicationCommands.Copy" />
         <KeyBinding Key="N" Modifiers="Control" Command="{Binding ClearCommand}" />
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
         <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
@@ -204,6 +205,11 @@
 
                     <Rectangle Style="{StaticResource ToolbarSeparatorStyle}" />
 
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Content="{StaticResource CopyIcon}"
+                            Command="ApplicationCommands.Copy"
+                            AutomationProperties.Name="Copy"
+                            ToolTip="Copy to the clipboard and close (Ctrl+C)" />
                     <Button Style="{StaticResource ToolbarButtonStyle}"
                             Content="{StaticResource SaveIcon}"
                             Command="ApplicationCommands.Save"
