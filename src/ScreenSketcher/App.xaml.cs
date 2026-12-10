@@ -110,11 +110,7 @@ public sealed partial class App : Application
         RemoveTrayIcon();
         _overlayWindow?.Hide();
 
-        MessageBox.Show(
-            $"Screen Sketcher ran into an unexpected problem and has to close.\n\nDetails were written to:\n{ErrorLog.FilePath}",
-            "Screen Sketcher",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        UserMessage.Show(null, $"ScreenSketcher ran into an unexpected problem and has to close.\n\n{UserMessage.LogHint}", MessageBoxImage.Error);
 
         Shutdown(1);
     }
@@ -177,12 +173,11 @@ public sealed partial class App : Application
 
             string reason = ex.NativeErrorCode == HotkeyService.ERROR_HOTKEY_ALREADY_REGISTERED
                 ? $"Another application already uses {HotkeyService.DisplayText}."
-                : $"{HotkeyService.DisplayText} could not be set up as a shortcut.\n\nDetails were written to:\n{ErrorLog.FilePath}";
+                : $"{HotkeyService.DisplayText} could not be set up as a keyboard shortcut.\n\n{UserMessage.LogHint}";
 
-            MessageBox.Show(
-                $"{reason}\n\nScreen Sketcher keeps running. You can open the drawing overlay from its icon in the notification area.",
-                "Screen Sketcher",
-                MessageBoxButton.OK,
+            UserMessage.Show(
+                null,
+                $"{reason}\n\nScreenSketcher keeps running. You can open the drawing overlay from its icon in the notification area.",
                 MessageBoxImage.Warning);
         }
     }

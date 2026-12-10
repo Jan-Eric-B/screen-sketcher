@@ -88,7 +88,7 @@ internal sealed class OverlaySession
             _screenshot = null;
             _window.ClearScreenshot();
             ErrorLog.Write(ex, "Opening the overlay failed");
-            MessageBox.Show($"The drawing overlay could not be opened.\n\n{ex.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UserMessage.Show(null, $"The drawing overlay could not be opened. Please try again.\n\n{UserMessage.LogHint}", MessageBoxImage.Warning);
             return;
         }
 
@@ -139,7 +139,7 @@ internal sealed class OverlaySession
 
         try
         {
-            string? path = SaveDialog.AskForPngPath();
+            string? path = SaveDialog.AskForPngPath(_window);
             if (path is null)
             {
                 result = new SaveResult.Cancelled();
@@ -169,7 +169,7 @@ internal sealed class OverlaySession
 
             case SaveResult.Failed failed:
                 ErrorLog.Write(failed.Error, "Saving the screenshot failed");
-                MessageBox.Show(_window, $"The screenshot could not be saved.\n\n{failed.Error.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                UserMessage.Show(_window, $"The screenshot could not be saved. Check that you may write to that folder and that the disk has room, then try again.\n\n{UserMessage.LogHint}", MessageBoxImage.Warning);
                 break;
 
             case SaveResult.Cancelled:
@@ -198,8 +198,8 @@ internal sealed class OverlaySession
             ErrorLog.Write(ex, "Copying the screenshot to the clipboard failed");
             string reason = ex is ExternalException
                 ? "Another app is using the clipboard. Please try again in a moment."
-                : ex.Message;
-            MessageBox.Show(_window, $"The screenshot could not be copied.\n\n{reason}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                : $"Please try again.\n\n{UserMessage.LogHint}";
+            UserMessage.Show(_window, $"The screenshot could not be copied. {reason}", MessageBoxImage.Warning);
             return;
         }
 
