@@ -78,9 +78,14 @@
                         <i:InvokeCommandAction Command="{Binding MouseWheelCommand}"
                                  PassEventArgsToCommand="True" />
                     </i:EventTrigger>
-                    <i:EventTrigger EventName="StrokeCollected">
-                        <i:InvokeCommandAction Command="{Binding StrokeCollectedCommand}"
-                                 PassEventArgsToCommand="True" />
+                    <i:EventTrigger EventName="PreviewMouseDown">
+                        <i:InvokeCommandAction Command="{Binding BeginGestureCommand}" />
+                    </i:EventTrigger>
+                    <i:EventTrigger EventName="PreviewMouseUp">
+                        <i:InvokeCommandAction Command="{Binding EndGestureCommand}" />
+                    </i:EventTrigger>
+                    <i:EventTrigger EventName="LostMouseCapture">
+                        <i:InvokeCommandAction Command="{Binding EndGestureCommand}" />
                     </i:EventTrigger>
                 </i:Interaction.Triggers>
             </InkCanvas>

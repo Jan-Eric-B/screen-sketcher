@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ScreenSketcher.Enums;
+using ScreenSketcher.Sketching;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
@@ -56,9 +57,9 @@ namespace ScreenSketcher.ViewModels
             private set => SetProperty(ref _drawingAttributes, value);
         }
 
-        private readonly Stack<StrokeCollection> _undoStack = new();
-        private readonly Stack<StrokeCollection> _redoStack = new();
-        public StrokeCollection Strokes { get; } = [];
+        public StrokeCollection Strokes { get; }
+
+        private readonly StrokeHistory _history;
 
         private DrawingTool _currentTool = DrawingTool.Brush;
 
@@ -102,7 +103,8 @@ namespace ScreenSketcher.ViewModels
 
         public RelayCommand? ResetCommand { get; private set; }
 
-        public RelayCommand<InkCanvasStrokeCollectedEventArgs>? StrokeCollectedCommand { get; private set; }
+        public RelayCommand? BeginGestureCommand { get; private set; }
+        public RelayCommand? EndGestureCommand { get; private set; }
         public RelayCommand? UndoCommand { get; private set; }
         public RelayCommand? RedoCommand { get; private set; }
 
@@ -116,6 +118,8 @@ namespace ScreenSketcher.ViewModels
 
         public MainWindowViewModel()
         {
+            Strokes = [];
+            _history = new StrokeHistory(Strokes);
             InitializeCommands();
             InitializeTools();
         }
@@ -125,9 +129,17 @@ namespace ScreenSketcher.ViewModels
             // [CTRL + N] Reset Drawing
             ResetCommand = new RelayCommand(ResetDrawing);
 
-            StrokeCollectedCommand = new RelayCommand<InkCanvasStrokeCollectedEventArgs>(OnStrokeCollected);
-            UndoCommand = new RelayCommand(Undo, () => _undoStack.Count != 0);
-            RedoCommand = new RelayCommand(Redo, () => _redoStack.Count != 0);
+            // A pointer gesture on the canvas (a stroke, one drag of the eraser) is one undo step
+            BeginGestureCommand = new RelayCommand(_history.BeginGroup);
+            EndGestureCommand = new RelayCommand(_history.EndGroup);
+
+            UndoCommand = new RelayCommand(_history.Undo, () => _history.CanUndo);
+            RedoCommand = new RelayCommand(_history.Redo, () => _history.CanRedo);
+            _history.Changed += (_, _) =>
+            {
+                UndoCommand.NotifyCanExecuteChanged();
+                RedoCommand.NotifyCanExecuteChanged();
+            };
 
             // Control Brush Size
             MouseWheelCommand = new RelayCommand<MouseWheelEventArgs>(HandleMouseWheelScrolled);
@@ -180,9 +192,13 @@ namespace ScreenSketcher.ViewModels
             OnPropertyChanged(nameof(DrawingAttributes));
         }
 
+        /// <summary>
+        /// Starts a new drawing: removes the strokes and forgets the history, so undo cannot bring back the old drawing
+        /// </summary>
         public void ResetDrawing()
         {
             Strokes.Clear();
+            _history.Clear();
         }
 
         private void HandleMouseWheelScrolled(MouseWheelEventArgs? args)
@@ -205,48 +221,6 @@ namespace ScreenSketcher.ViewModels
                 }
             }
         }
-
-        #region Undo/Redo Functions
-
-        private void Undo()
-        {
-            if (_undoStack.Count == 0)
-                return;
-
-            // Save current for redo
-            _redoStack.Push(new StrokeCollection(Strokes));
-
-            // Restore previous
-            Strokes.Clear();
-            foreach (Stroke stroke in _undoStack.Pop())
-            {
-                Strokes.Add(stroke);
-            }
-        }
-
-        private void Redo()
-        {
-            if (_redoStack.Count == 0)
-                return;
-
-            // Save current
-            _undoStack.Push(new StrokeCollection(Strokes));
-
-            // Restore undone state
-            Strokes.Clear();
-            foreach (Stroke stroke in _redoStack.Pop())
-            {
-                Strokes.Add(stroke);
-            }
-        }
-
-        private void OnStrokeCollected(InkCanvasStrokeCollectedEventArgs? e)
-        {
-            _undoStack.Push(new StrokeCollection(Strokes.Take(Strokes.Count - 1)));
-            _redoStack.Clear();
-        }
-
-        #endregion Undo/Redo Functions
 
         #endregion Methods
     }
