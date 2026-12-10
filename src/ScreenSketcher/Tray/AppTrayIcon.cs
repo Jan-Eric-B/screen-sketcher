@@ -95,7 +95,9 @@ internal sealed class AppTrayIcon : IDisposable
 
         try
         {
-            using Process? explorer = Process.Start("explorer.exe", $"/select,\"{_notifiedFile}\"");
+            // The full path: a bare name makes CreateProcess look in the app folder and the current directory first
+            string explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            using Process? explorer = Process.Start(explorerPath, $"/select,\"{_notifiedFile}\"");
         }
         catch (Exception ex)
         {
