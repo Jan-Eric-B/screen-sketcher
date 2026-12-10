@@ -69,7 +69,7 @@ dotnet publish src/ScreenSketcher/ScreenSketcher.csproj -c Release -o publish
 
 This produces a self-contained single-file `publish/ScreenSketcher.exe`.
 
-To build the installer, publish first, then compile `setup/setup.iss` (it packages `publish/ScreenSketcher.exe`) with Inno Setup (`iscc setup\setup.iss`). The installer is written to `setup_output/`.
+To build the installer, publish first, then compile `setup/setup.iss` (it packages `publish/ScreenSketcher.exe`) with Inno Setup (`iscc setup\setup.iss`). The installer is written to `setup_output/`. The version number is set once, in `src/ScreenSketcher/ScreenSketcher.csproj` (`Version`); the installer reads it from the published exe.
 
 ## Roadmap / Future Plans
 

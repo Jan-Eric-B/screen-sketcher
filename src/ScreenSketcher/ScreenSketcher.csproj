@@ -13,7 +13,19 @@
     <ApplicationIcon>Resources\Icons\Icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
-    <Version>0.0.2</Version>
+  </PropertyGroup>
+
+  <!-- Version and metadata: the single source for the exe's file properties and the installer (setup/setup.iss reads them from the published exe) -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>ScreenSketcher</Product>
+    <Company>Jan-Eric-B</Company>
+    <Authors>Jan-Eric-B</Authors>
+    <Copyright>Copyright (c) 2025-2026 Jan-Eric-B</Copyright>
+    <Description>Draw and highlight directly on your screen and save the result as a screenshot.</Description>
+    <RepositoryUrl>https://github.com/Jan-Eric-B/screen-sketcher</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 
   <!-- Release builds (and dotnet publish -c Release) produce a self-contained single-file x64 exe; Debug builds stay plain.
