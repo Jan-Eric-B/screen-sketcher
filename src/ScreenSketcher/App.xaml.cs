@@ -17,6 +17,13 @@ namespace ScreenSketcher
         private HwndSource? _source;
         private const int HOTKEY_ID = 9000;
 
+        // Also used by the installer's AppMutex
+        private const string SingleInstanceMutexName = "ScreenSketcher.SingleInstance";
+        private const string ActivateEventName = "ScreenSketcher.Activate";
+        private Mutex? _singleInstanceMutex;
+        private EventWaitHandle? _activateEvent;
+        private RegisteredWaitHandle? _activateWait;
+
         [DllImport("User32.dll", SetLastError = true)]
         private static extern bool RegisterHotKey(
             [In] IntPtr hWnd,
@@ -35,6 +42,12 @@ namespace ScreenSketcher
 
             base.OnStartup(e);
 
+            if (!TryBecomePrimaryInstance())
+            {
+                Shutdown();
+                return;
+            }
+
             _mainWindow = new();
 
             string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Icons", "Icon.ico");
@@ -52,6 +65,31 @@ namespace ScreenSketcher
             RegisterHotKey();
             MainWindow_Hide();
         }
+
+        #region Single Instance
+
+        private bool TryBecomePrimaryInstance()
+        {
+            _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+            _singleInstanceMutex = new Mutex(false, SingleInstanceMutexName, out bool createdNew);
+
+            if (!createdNew)
+            {
+                _activateEvent.Set();
+                return false;
+            }
+
+            _activateWait = ThreadPool.RegisterWaitForSingleObject(
+                _activateEvent,
+                (_, _) => Dispatcher.BeginInvoke(OpenOverlayIfHidden),
+                state: null,
+                millisecondsTimeOutInterval: Timeout.Infinite,
+                executeOnlyOnce: false);
+
+            return true;
+        }
+
+        #endregion Single Instance
 
         #region Error Handling
 
@@ -127,7 +165,7 @@ namespace ScreenSketcher
                     switch (wParam.ToInt32())
                     {
                         case HOTKEY_ID:
-                            OnHotKeyPressed();
+                            OpenOverlayIfHidden();
                             handled = true;
                             break;
                     }
@@ -159,7 +197,7 @@ namespace ScreenSketcher
             }
         }
 
-        private void OnHotKeyPressed()
+        private void OpenOverlayIfHidden()
         {
             if (_mainWindow.Visibility == Visibility.Hidden)
             {
@@ -228,6 +266,9 @@ namespace ScreenSketcher
                 _notifyIcon?.Dispose();
                 _trayIcon?.Dispose();
                 _mainWindow?.Close();
+                _activateWait?.Unregister(null);
+                _activateEvent?.Dispose();
+                _singleInstanceMutex?.Dispose();
                 _disposed = true;
             }
         }
