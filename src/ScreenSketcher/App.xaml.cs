@@ -1,10 +1,10 @@
+using ScreenSketcher.Hotkeys;
 using ScreenSketcher.Overlay;
 using ScreenSketcher.Services;
 using ScreenSketcher.ViewModels;
+using System.ComponentModel;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Interop;
 using System.Windows.Threading;
 
 namespace ScreenSketcher
@@ -14,8 +14,6 @@ namespace ScreenSketcher
     /// </summary>
     public partial class App : System.Windows.Application
     {
-        private const int HotkeyId = 9000;
-
         // Also used by the installer's AppMutex
         private const string SingleInstanceMutexName = "ScreenSketcher.SingleInstance";
         private const string ActivateEventName = "ScreenSketcher.Activate";
@@ -25,21 +23,9 @@ namespace ScreenSketcher
 
         private MainWindow? _overlayWindow;
         private OverlaySession? _overlaySession;
-        private HwndSource? _hotkeySource;
+        private HotkeyService? _hotkey;
         private Icon? _trayIcon;
         private NotifyIcon? _notifyIcon;
-
-        [DllImport("User32.dll", SetLastError = true)]
-        private static extern bool RegisterHotKey(
-            [In] IntPtr hWnd,
-            [In] int id,
-            [In] uint fsModifiers,
-            [In] uint vk);
-
-        [DllImport("User32.dll", SetLastError = true)]
-        private static extern bool UnregisterHotKey(
-            [In] IntPtr hWnd,
-            [In] int id);
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -62,7 +48,7 @@ namespace ScreenSketcher
             _notifyIcon = CreateNotifyIcon(_trayIcon);
             _notifyIcon.MouseDown += OnNotifyIconMouseDown;
 
-            RegisterHotKey(_overlayWindow);
+            RegisterHotkey();
             ListenForSecondInstance();
         }
 
@@ -70,6 +56,7 @@ namespace ScreenSketcher
         {
             // The overlay window is already closed here and its HwndSource belongs to WPF,
             // so only release what the App created itself
+            _hotkey?.Dispose();
             _activateWait?.Unregister(null);
             _activateEvent?.Dispose();
             _singleInstanceMutex?.Dispose();
@@ -176,49 +163,30 @@ namespace ScreenSketcher
         #region Hotkey
 
         /// <summary>
-        /// Registers Ctrl+F8 on the overlay window's HWND, which exists from startup even while the window is hidden.
-        /// The registration is removed in WM_DESTROY of that window (see <see cref="HwndHook"/>).
+        /// Registers the global hotkey. If that fails the app keeps running: the overlay can still be opened from the tray icon.
         /// </summary>
-        private void RegisterHotKey(MainWindow window)
+        private void RegisterHotkey()
         {
-            const uint VK_F8 = 0x77;  // F8
-            const uint MOD_CTRL = 0x0002; // CTRL
+            _hotkey = new HotkeyService(() => _overlaySession?.Toggle());
 
-            IntPtr hwnd = new WindowInteropHelper(window).EnsureHandle();
-            _hotkeySource = HwndSource.FromHwnd(hwnd);
-            _hotkeySource.AddHook(HwndHook);
-
-            if (!RegisterHotKey(hwnd, HotkeyId, MOD_CTRL, VK_F8))
+            try
             {
-                System.Windows.MessageBox.Show("Failed to register hotkey (Ctrl+F8). The application may not work as expected.");
+                _hotkey.Register();
             }
-        }
-
-        private void UnregisterHotKey(IntPtr hwnd)
-        {
-            UnregisterHotKey(hwnd, HotkeyId);
-            _hotkeySource?.RemoveHook(HwndHook);
-            _hotkeySource = null;
-        }
-
-        private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-        {
-            const int WM_DESTROY = 0x0002;
-            const int WM_HOTKEY = 0x0312;
-
-            switch (msg)
+            catch (Win32Exception ex)
             {
-                case WM_HOTKEY when wParam.ToInt32() == HotkeyId:
-                    _overlaySession?.Toggle();
-                    handled = true;
-                    break;
+                ErrorLog.Write(ex, $"Registering the hotkey {HotkeyService.DisplayText} failed");
 
-                // The last point where the HWND is still valid; by Window.Closed and App.OnExit it is gone
-                case WM_DESTROY:
-                    UnregisterHotKey(hwnd);
-                    break;
+                string reason = ex.NativeErrorCode == HotkeyService.ERROR_HOTKEY_ALREADY_REGISTERED
+                    ? $"Another application already uses {HotkeyService.DisplayText}."
+                    : $"{HotkeyService.DisplayText} could not be set up as a shortcut.\n\nDetails were written to:\n{ErrorLog.FilePath}";
+
+                System.Windows.MessageBox.Show(
+                    $"{reason}\n\nScreen Sketcher keeps running. You can open the drawing overlay from its icon in the notification area.",
+                    "Screen Sketcher",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
-            return IntPtr.Zero;
         }
 
         #endregion Hotkey
@@ -234,7 +202,7 @@ namespace ScreenSketcher
             {
                 Items =
                 {
-                    new ToolStripMenuItem("Open (CTRL + F8)", null, (s, ev) => _overlaySession?.Open()),
+                    new ToolStripMenuItem($"Open ({HotkeyService.DisplayText})", null, (s, ev) => _overlaySession?.Open()),
                     new ToolStripMenuItem("Close", null, (s, ev) => Shutdown())
                 }
             },
