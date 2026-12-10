@@ -16,7 +16,7 @@ AppMutex=ScreenSketcher.SingleInstance
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
-LicenseFile=
+LicenseFile=..\LICENSE.txt
 OutputDir=..\setup_output
 OutputBaseFilename=ScreenSketcher_Setup_{#MyAppVersion}
 SetupIconFile={#MyAppIcon}
@@ -45,6 +45,8 @@ Type: filesandordirs; Name: "{app}\Resources"
 [Files]
 ; Self-contained single file, no other files needed
 Source: "{#BuildDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

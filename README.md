@@ -89,6 +89,8 @@ To build the installer, publish first, then compile `setup/setup.iss` (it packag
 | [PixiEditor.ColorPicker](https://github.com/PixiEditor/ColorPicker)           | MIT                | Color picker control     |
 | [Inno Setup](https://github.com/jrsoftware/issrc)                             | Inno Setup License | Windows installer        |
 
+The license texts of the libraries and the bundled .NET runtime are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which the installer copies next to the app.
+
 ## License
 
 ScreenSketcher is licensed under the **GNU General Public License v3.0**. See [LICENSE.txt](LICENSE.txt) for the full text.
