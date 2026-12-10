@@ -4,224 +4,133 @@ using ScreenSketcher.Enums;
 using ScreenSketcher.Sketching;
 using System.Windows.Controls;
 using System.Windows.Ink;
-using System.Windows.Input;
 using System.Windows.Media;
 
 namespace ScreenSketcher.ViewModels
 {
     /// <summary>
     /// Drawing state of the overlay: tool, colour, size, strokes and undo history.
+    /// The ink settings are derived from the tool, colour and size, so they can never disagree with them.
     /// Window mechanics (showing, hiding, bounds, saving) live in <see cref="Overlay.OverlaySession"/>.
     /// </summary>
-    internal class MainWindowViewModel : ObservableObject
+    internal sealed partial class MainWindowViewModel : ObservableObject
     {
-        #region Properties
+        public const int MinThickness = 1;
+        public const int MaxThickness = 500;
+        public const int DefaultThickness = 20;
 
-        private int _drawingThickness = 20;
+        // Each wheel notch changes the size by this fraction of it, so a big brush is not slow to resize
+        private const double ThicknessStepRatio = 0.1;
 
-        public int DrawingThickness
-        {
-            get => _drawingThickness;
-            set
-            {
-                if (SetProperty(ref _drawingThickness, Math.Max(1, Math.Min(500, value))))
-                {
-                    UpdateDrawingAttributes();
-                    if (CurrentTool == DrawingTool.Eraser)
-                    {
-                        EraserShape = new RectangleStylusShape(DrawingThickness, DrawingThickness);
-                    }
-                }
-            }
-        }
+        // The highlighter is a flat tip that is narrower and taller than the brush of the same size
+        private const double HighlighterTipWidthRatio = 0.5;
+        private const double HighlighterTipHeightRatio = 2;
 
-        private System.Windows.Media.Color _currentColor = Colors.Red;
-
-        public System.Windows.Media.Color CurrentColor
-        {
-            get => _currentColor;
-            set
-            {
-                if (SetProperty(ref _currentColor, value))
-                {
-                    UpdateDrawingAttributes();
-                }
-            }
-        }
-
-        private DrawingAttributes? _drawingAttributes;
-
-        public DrawingAttributes? DrawingAttributes
-        {
-            get => _drawingAttributes;
-            private set => SetProperty(ref _drawingAttributes, value);
-        }
-
-        public StrokeCollection Strokes { get; }
+        private const int WheelNotchDelta = 120;
 
         private readonly StrokeHistory _history;
 
-        private DrawingTool _currentTool = DrawingTool.Brush;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(DrawingAttributes), nameof(CanvasEditingMode))]
+        public partial DrawingTool CurrentTool { get; set; } = DrawingTool.Brush;
 
-        public DrawingTool CurrentTool
-        {
-            get => _currentTool;
-            set
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(DrawingAttributes))]
+        public partial System.Windows.Media.Color CurrentColor { get; set; } = Colors.Red;
+
+        // Only ChangeThickness writes this, and it clamps
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(DrawingAttributes))]
+        public partial int DrawingThickness { get; private set; } = DefaultThickness;
+
+        public StrokeCollection Strokes { get; }
+
+        public InkCanvasEditingMode CanvasEditingMode =>
+            CurrentTool == DrawingTool.Eraser ? InkCanvasEditingMode.EraseByPoint : InkCanvasEditingMode.Ink;
+
+        /// <summary>
+        /// Ink settings for the current tool. While erasing they are not used, so they stay those of the brush.
+        /// </summary>
+        public DrawingAttributes DrawingAttributes => CurrentTool == DrawingTool.Highlighter
+            ? new DrawingAttributes
             {
-                if (SetProperty(ref _currentTool, value))
-                {
-                    UpdateDrawingAttributes();
-                    OnPropertyChanged(nameof(CanvasEditingMode));
-                }
+                Color = CurrentColor,
+                Width = DrawingThickness * HighlighterTipWidthRatio,
+                Height = DrawingThickness * HighlighterTipHeightRatio,
+                StylusTip = StylusTip.Rectangle,
+                IsHighlighter = true
             }
-        }
-
-        private InkCanvasEditingMode _canvasEditingMode = InkCanvasEditingMode.Ink;
-
-        public InkCanvasEditingMode CanvasEditingMode
-        {
-            get => _canvasEditingMode;
-            set => SetProperty(ref _canvasEditingMode, value);
-        }
-
-        private RectangleStylusShape _eraserShape = new(20, 20);
-
-        public RectangleStylusShape EraserShape
-        {
-            get => _eraserShape;
-            set
+            : new DrawingAttributes
             {
-                _eraserShape = value;
-                UpdateDrawingAttributes();
-                OnPropertyChanged(nameof(EraserShape));
-            }
-        }
+                Color = CurrentColor,
+                Width = DrawingThickness,
+                Height = DrawingThickness,
+                StylusTip = StylusTip.Ellipse,
+                IsHighlighter = false
+            };
 
-        #endregion Properties
-
-        #region Commands
-
-        public RelayCommand? ResetCommand { get; private set; }
-
-        public RelayCommand? BeginGestureCommand { get; private set; }
-        public RelayCommand? EndGestureCommand { get; private set; }
-        public RelayCommand? UndoCommand { get; private set; }
-        public RelayCommand? RedoCommand { get; private set; }
-
-        public RelayCommand<MouseWheelEventArgs>? MouseWheelCommand { get; private set; }
-
-        public RelayCommand<DrawingTool>? OnToolSelected { get; private set; }
-
-        #endregion Commands
-
-        #region Constructor
+        /// <summary>
+        /// The eraser is as big as the brush. <see cref="InkCanvas.EraserShape"/> is not a dependency property,
+        /// so the view applies this shape itself whenever <see cref="DrawingThickness"/> changes.
+        /// </summary>
+        public RectangleStylusShape CreateEraserShape() => new(DrawingThickness, DrawingThickness);
 
         public MainWindowViewModel()
         {
             Strokes = [];
             _history = new StrokeHistory(Strokes);
-            InitializeCommands();
-            InitializeTools();
-        }
-
-        private void InitializeCommands()
-        {
-            // [CTRL + N] Reset Drawing
-            ResetCommand = new RelayCommand(ResetDrawing);
-
-            // A pointer gesture on the canvas (a stroke, one drag of the eraser) is one undo step
-            BeginGestureCommand = new RelayCommand(_history.BeginGroup);
-            EndGestureCommand = new RelayCommand(_history.EndGroup);
-
-            UndoCommand = new RelayCommand(_history.Undo, () => _history.CanUndo);
-            RedoCommand = new RelayCommand(_history.Redo, () => _history.CanRedo);
             _history.Changed += (_, _) =>
             {
                 UndoCommand.NotifyCanExecuteChanged();
                 RedoCommand.NotifyCanExecuteChanged();
             };
-
-            // Control Brush Size
-            MouseWheelCommand = new RelayCommand<MouseWheelEventArgs>(HandleMouseWheelScrolled);
-
-            OnToolSelected = new RelayCommand<DrawingTool>(tool => CurrentTool = tool);
         }
 
-        private void InitializeTools()
-        {
-            UpdateDrawingAttributes();
-            EraserShape = new RectangleStylusShape(DrawingThickness, DrawingThickness);
-        }
+        [RelayCommand]
+        private void SelectTool(DrawingTool tool) => CurrentTool = tool;
 
-        #endregion Constructor
+        // A pointer gesture on the canvas (a stroke, one drag of the eraser) is one undo step
+        [RelayCommand]
+        private void BeginGesture() => _history.BeginGroup();
 
-        #region Methods
+        [RelayCommand]
+        private void EndGesture() => _history.EndGroup();
 
-        private void UpdateDrawingAttributes()
-        {
-            switch (CurrentTool)
-            {
-                case DrawingTool.Brush:
-                    CanvasEditingMode = InkCanvasEditingMode.Ink;
-                    DrawingAttributes = new DrawingAttributes
-                    {
-                        Color = CurrentColor,
-                        Width = DrawingThickness,
-                        Height = DrawingThickness,
-                        StylusTip = StylusTip.Ellipse,
-                        IsHighlighter = false
-                    };
-                    break;
+        [RelayCommand(CanExecute = nameof(CanUndo))]
+        private void Undo() => _history.Undo();
 
-                case DrawingTool.Highlighter:
-                    CanvasEditingMode = InkCanvasEditingMode.Ink;
-                    DrawingAttributes = new DrawingAttributes
-                    {
-                        Color = CurrentColor,
-                        Width = DrawingThickness * 0.5,
-                        Height = DrawingThickness * 2,
-                        StylusTip = StylusTip.Rectangle,
-                        IsHighlighter = false
-                    };
-                    break;
+        private bool CanUndo() => _history.CanUndo;
 
-                case DrawingTool.Eraser:
-                    CanvasEditingMode = InkCanvasEditingMode.EraseByPoint;
-                    break;
-            }
-            OnPropertyChanged(nameof(DrawingAttributes));
-        }
+        [RelayCommand(CanExecute = nameof(CanRedo))]
+        private void Redo() => _history.Redo();
+
+        private bool CanRedo() => _history.CanRedo;
 
         /// <summary>
         /// Starts a new drawing: removes the strokes and forgets the history, so undo cannot bring back the old drawing
         /// </summary>
+        [RelayCommand]
         public void ResetDrawing()
         {
             Strokes.Clear();
             _history.Clear();
         }
 
-        private void HandleMouseWheelScrolled(MouseWheelEventArgs? args)
+        /// <summary>
+        /// Makes the brush bigger or smaller. One wheel notch (Delta 120) is a step of a tenth of the current size,
+        /// at least 1, and a touchpad that sends smaller deltas moves proportionally less.
+        /// </summary>
+        public void ChangeThickness(int wheelDelta)
         {
-            if (args is null)
+            double notches = (double)wheelDelta / WheelNotchDelta;
+            double step = Math.Max(1, DrawingThickness * ThicknessStepRatio);
+            int change = (int)Math.Round(notches * step);
+            if (change == 0)
             {
-                return;
+                change = Math.Sign(wheelDelta);
             }
 
-            // Increases and decreases drawing thickness
-            if (Keyboard.Modifiers == ModifierKeys.Control)
-            {
-                if (args.Delta > 0)
-                {
-                    DrawingThickness = Math.Min(500, DrawingThickness + 1);
-                }
-                else
-                {
-                    DrawingThickness = Math.Max(5, DrawingThickness - 1);
-                }
-            }
+            DrawingThickness = Math.Clamp(DrawingThickness + change, MinThickness, MaxThickness);
         }
-
-        #endregion Methods
     }
 }

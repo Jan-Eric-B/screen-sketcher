@@ -20,7 +20,7 @@
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="ApplicationCommands.Close" />
         <KeyBinding Key="S" Modifiers="Control" Command="ApplicationCommands.Save" />
-        <KeyBinding Key="N" Modifiers="Control" Command="{Binding ResetCommand}" />
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding ResetDrawingCommand}" />
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
         <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
     </Window.InputBindings>
@@ -72,12 +72,9 @@
            Focusable="False"
            Cursor="Pen"
            Strokes="{Binding Strokes}"
-           DefaultDrawingAttributes="{Binding DrawingAttributes}">
+           DefaultDrawingAttributes="{Binding DrawingAttributes}"
+           MouseWheel="InkCanvas_MouseWheel">
                 <i:Interaction.Triggers>
-                    <i:EventTrigger EventName="MouseWheel">
-                        <i:InvokeCommandAction Command="{Binding MouseWheelCommand}"
-                                 PassEventArgsToCommand="True" />
-                    </i:EventTrigger>
                     <i:EventTrigger EventName="PreviewMouseDown">
                         <i:InvokeCommandAction Command="{Binding BeginGestureCommand}" />
                     </i:EventTrigger>
@@ -103,21 +100,21 @@
 
                 <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
                     <Button x:Name="brushTool" Style="{StaticResource ToolButtonStyle}"
-                            Command="{Binding OnToolSelected}"
+                            Command="{Binding SelectToolCommand}"
                             CommandParameter="{x:Static enums:DrawingTool.Brush}"
                             Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Brush}"
                             ToolTip="Brush">
                         <icons:HighlighterIcon />
                     </Button>
                     <Button x:Name="highlighterTool" Style="{StaticResource ToolButtonStyle}"
-                            Command="{Binding OnToolSelected}"
+                            Command="{Binding SelectToolCommand}"
                             CommandParameter="{x:Static enums:DrawingTool.Highlighter}"
                             Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Highlighter}"
                             ToolTip="Highlighter">
                         <icons:BrushIcon />
                     </Button>
                     <Button x:Name="eraserTool" Style="{StaticResource ToolButtonStyle}"
-                            Command="{Binding OnToolSelected}"
+                            Command="{Binding SelectToolCommand}"
                             CommandParameter="{x:Static enums:DrawingTool.Eraser}"
                             Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Eraser}"
                             ToolTip="Eraser">
