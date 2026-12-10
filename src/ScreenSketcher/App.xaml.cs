@@ -4,7 +4,6 @@ using ScreenSketcher.Services;
 using ScreenSketcher.ViewModels;
 using ScreenSketcher.Views;
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -44,8 +43,8 @@ public sealed partial class App : System.Windows.Application
         _overlayWindow = new OverlayWindow(viewModel);
         _overlaySession = new OverlaySession(_overlayWindow, viewModel);
 
-        string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Icons", "Icon.ico");
-        _trayIcon = new(fileName: iconPath);
+        // The exe carries the icon (ApplicationIcon), so no separate icon file is needed
+        _trayIcon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? SystemIcons.Application;
         _notifyIcon = CreateNotifyIcon(_trayIcon);
         _notifyIcon.MouseDown += OnNotifyIconMouseDown;
 
