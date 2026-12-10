@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -39,14 +39,20 @@ namespace ScreenSketcher.Services
         [DllImport("gdi32.dll")]
         private static extern IntPtr SelectObject(IntPtr hdc, IntPtr hgdiobj);
 
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int nIndex);
+
+        private const int SM_CXSCREEN = 0;
+        private const int SM_CYSCREEN = 1;
+
         #endregion DLL Import
 
         /// <summary>
-        /// Captures screen and returns it as BitmapSource
+        /// Captures the primary screen at its physical resolution and returns it as BitmapSource
         /// </summary>
         public static BitmapSource CaptureScreen()
         {
-            (int width, int height) screenSize = GetScreenSize();
+            (int width, int height) screenSize = GetPrimaryScreenSizeInPixels();
             nint desktopWindow = GetDesktopWindow();
             nint desktopDC = GetWindowDC(desktopWindow);
             nint memoryDC = CreateCompatibleDC(desktopDC);
@@ -68,9 +74,14 @@ namespace ScreenSketcher.Services
         }
 
         /// <summary>
-        /// Returns screen dimensions
+        /// Returns the primary screen size in device-independent units (1/96 inch) for sizing WPF windows.
         /// </summary>
-        public static (int width, int height) GetScreenSize() => ((int)SystemParameters.PrimaryScreenWidth, (int)SystemParameters.PrimaryScreenHeight);
+        public static (double width, double height) GetPrimaryScreenSizeInDips() => (SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
+
+        /// <summary>
+        /// Returns the primary screen size in physical pixels for GDI calls.
+        /// </summary>
+        private static (int width, int height) GetPrimaryScreenSizeInPixels() => (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
 
         /// <summary>
         /// Captures screen using Win32 APIs

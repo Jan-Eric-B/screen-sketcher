@@ -200,7 +200,7 @@ namespace ScreenSketcher.ViewModels
             _left = 0;
             _top = 0;
 
-            (int width, int height) = Win32ScreenCaptureService.GetScreenSize();
+            (double width, double height) = Win32ScreenCaptureService.GetPrimaryScreenSizeInDips();
             Width = width;
             Height = height;
 
