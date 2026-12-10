@@ -100,7 +100,11 @@
         <!-- The frozen screenshot fills the window, which covers its monitor pixel for pixel -->
         <Image x:Name="ScreenshotImage" Stretch="Fill" />
 
-        <!-- Strokes are in the same coordinates as the screenshot, so nothing may sit between the two -->
+        <!--
+            Strokes are in the same coordinates as the screenshot, so nothing may sit between the two.
+            The canvas shows its own brush and eraser cursors; Cursor is used only while it draws straight lines (EditingMode None).
+            The mouse handlers draw those lines.
+        -->
         <InkCanvas x:Name="Ink"
                    EditingMode="{Binding CanvasEditingMode}"
                    Background="Transparent"
@@ -108,7 +112,11 @@
                    Cursor="Pen"
                    Strokes="{Binding Strokes}"
                    DefaultDrawingAttributes="{Binding DrawingAttributes}"
-                   MouseWheel="InkCanvas_MouseWheel" />
+                   MouseWheel="InkCanvas_MouseWheel"
+                   MouseLeftButtonDown="InkCanvas_MouseLeftButtonDown"
+                   MouseMove="InkCanvas_MouseMove"
+                   MouseLeftButtonUp="InkCanvas_MouseLeftButtonUp"
+                   LostMouseCapture="InkCanvas_LostMouseCapture" />
 
         <!-- Thin accent frame that marks the frozen screen as drawing mode, drawn over the canvas without taking input -->
         <Border BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="2" IsHitTestVisible="False" />
@@ -132,12 +140,12 @@
                                  Content="{StaticResource BrushIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Brush}}"
                                  AutomationProperties.Name="Brush"
-                                 ToolTip="Brush" />
+                                 ToolTip="Brush (hold Shift for a straight line)" />
                     <RadioButton Style="{StaticResource ToolbarButtonStyle}"
                                  Content="{StaticResource HighlighterIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Highlighter}}"
                                  AutomationProperties.Name="Highlighter"
-                                 ToolTip="Highlighter" />
+                                 ToolTip="Highlighter (hold Shift for a straight line)" />
                     <RadioButton Style="{StaticResource ToolbarButtonStyle}"
                                  Content="{StaticResource EraserIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Eraser}}"

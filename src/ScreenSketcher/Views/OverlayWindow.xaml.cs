@@ -4,6 +4,8 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -21,8 +23,12 @@ internal sealed partial class OverlayWindow : Window
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint SWP_NOOWNERZORDER = 0x0200;
     private const int WM_GETDPISCALEDSIZE = 0x02E4;
+    private const int VK_SHIFT = 0x10;
 
     private readonly OverlayViewModel _viewModel;
+
+    // The straight line being dragged while Shift is held, or null
+    private Stroke? _line;
 
     public OverlayWindow(OverlayViewModel viewModel)
     {
@@ -58,11 +64,103 @@ internal sealed partial class OverlayWindow : Window
         {
             Ink.EraserShape = _viewModel.CreateEraserShape();
         }
+        else if (e.PropertyName == nameof(OverlayViewModel.CanvasEditingMode))
+        {
+            // In EditingMode None the canvas would show an arrow, so it shows its own Cursor (the pen) instead
+            Ink.UseCustomCursor = _viewModel.CanvasEditingMode == InkCanvasEditingMode.None;
+        }
     }
 
     private void OnGestureStart(object sender, RoutedEventArgs e) => _viewModel.BeginGesture();
 
-    private void OnGestureEnd(object sender, RoutedEventArgs e) => _viewModel.EndGesture();
+    private void OnGestureEnd(object sender, RoutedEventArgs e)
+    {
+        _viewModel.EndGesture();
+
+        // Shift pressed or released during the gesture counts from now on. Not right away: the canvas may still be
+        // finishing the stroke in this event, and changing its mode then could cut the stroke short.
+        Dispatcher.BeginInvoke(UpdateLineMode);
+    }
+
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+
+        // The overlay may open while Shift is still held from Win+Shift+D
+        UpdateLineMode();
+    }
+
+    protected override void OnDeactivated(EventArgs e)
+    {
+        base.OnDeactivated(e);
+
+        // Hiding (Esc) or switching to another window ends a line in progress, and Shift no longer counts
+        if (_line is not null)
+        {
+            Ink.ReleaseMouseCapture();
+        }
+        UpdateLineMode();
+    }
+
+    // Any key event may come with a change of Shift, alone or with other modifiers
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        UpdateLineMode();
+    }
+
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        base.OnPreviewKeyUp(e);
+        UpdateLineMode();
+    }
+
+    /// <summary>
+    /// Line mode is on while the window is active and Shift is held. It changes only between gestures, so a stroke,
+    /// an erase or a line in progress finishes as it started; the canvas or the line holds the pointer capture until then.
+    /// The physical key state is read because the window does not see a Shift that went down while another app had the keyboard.
+    /// </summary>
+    private void UpdateLineMode()
+    {
+        if (Ink.IsMouseCaptured || Ink.IsStylusCaptured)
+            return;
+
+        _viewModel.IsLineMode = IsActive && GetAsyncKeyState(VK_SHIFT) < 0;
+    }
+
+    // In line mode the canvas collects no ink (EditingMode None), so these handlers draw the line: a stroke from where
+    // the pointer went down to where it is now. Pen and touch arrive here as promoted mouse events.
+    private void InkCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_viewModel.CanvasEditingMode != InkCanvasEditingMode.None || _line is not null || !Ink.CaptureMouse())
+            return;
+
+        // Added inside the gesture started by the preview event, so the line is one undo step.
+        // Moving its end later changes only the stroke's points, which the history does not need to record.
+        Point start = e.GetPosition(Ink);
+        _line = new Stroke(new StylusPointCollection(new[] { start, start }), _viewModel.DrawingAttributes);
+        _viewModel.Strokes.Add(_line);
+    }
+
+    private void InkCanvas_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_line is null)
+            return;
+
+        Point end = e.GetPosition(Ink);
+        _line.StylusPoints[1] = new StylusPoint(end.X, end.Y);
+    }
+
+    private void InkCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_line is not null)
+        {
+            Ink.ReleaseMouseCapture();
+        }
+    }
+
+    // Releasing the button, Esc, a save or another window taking the capture leaves the line where it is
+    private void InkCanvas_LostMouseCapture(object sender, MouseEventArgs e) => _line = null;
 
     // Ctrl + wheel changes the size of the brush
     private void InkCanvas_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -131,4 +229,8 @@ internal sealed partial class OverlayWindow : Window
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int width, int height, uint flags);
+
+    // The high bit (a negative result) is set while the key is down
+    [LibraryImport("user32.dll")]
+    private static partial short GetAsyncKeyState(int vKey);
 }

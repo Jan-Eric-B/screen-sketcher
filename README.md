@@ -16,7 +16,7 @@ Built with WPF, .NET 11 and the MVVM pattern. It lives in the system tray until 
 ## Features
 
 - **Draw on screen** - Draw directly over anything that is currently visible.
-- **Drawing tools** - Brush, highlighter and eraser.
+- **Drawing tools** - Brush, highlighter and eraser. Hold `Shift` while dragging the brush or the highlighter for a straight line.
 - **Color picker** - Pick any color, including transparency.
 - **Adjustable brush size** - Change the size on the fly with `Ctrl + Mouse wheel`.
 - **Undo / Redo** - Step back and forth through your strokes.
@@ -54,6 +54,7 @@ Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If
 | ----------------------- | --------------------------------------------------------- |
 | `Win + Shift + D`       | Open or hide the drawing overlay (or click the tray icon) |
 | `Ctrl + Mouse wheel`    | Change the brush size                                     |
+| `Shift + drag`          | Draw a straight line with the brush or the highlighter    |
 | `Ctrl + Z` / `Ctrl + Y` | Undo / redo                                               |
 | `Ctrl + N`              | Clear the drawing (`Ctrl + Z` brings it back)             |
 | `Ctrl + C`              | Copy the screenshot with your drawings to the clipboard   |

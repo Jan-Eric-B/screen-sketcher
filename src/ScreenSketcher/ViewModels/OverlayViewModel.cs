@@ -42,10 +42,22 @@ internal sealed partial class OverlayViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(DrawingAttributes))]
     public partial int DrawingThickness { get; private set; } = DefaultThickness;
 
+    /// <summary>
+    /// Set by the view while Shift is held: the brush and the highlighter then draw straight lines.
+    /// The canvas does not collect ink in that mode; the view adds each line to <see cref="Strokes"/> itself.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanvasEditingMode))]
+    public partial bool IsLineMode { get; set; }
+
     public StrokeCollection Strokes { get; }
 
-    public InkCanvasEditingMode CanvasEditingMode =>
-        CurrentTool == DrawingTool.Eraser ? InkCanvasEditingMode.EraseByPoint : InkCanvasEditingMode.Ink;
+    public InkCanvasEditingMode CanvasEditingMode => CurrentTool switch
+    {
+        DrawingTool.Eraser => InkCanvasEditingMode.EraseByPoint,
+        _ when IsLineMode => InkCanvasEditingMode.None,
+        _ => InkCanvasEditingMode.Ink
+    };
 
     /// <summary>
     /// Ink settings for the current tool. While erasing they are not used, so they stay those of the brush.
@@ -90,7 +102,7 @@ internal sealed partial class OverlayViewModel : ObservableObject
     }
 
     /// <summary>
-    /// A pointer gesture on the canvas (a stroke, one drag of the eraser) is one undo step: the view calls this when it
+    /// A pointer gesture on the canvas (a stroke, a straight line, one drag of the eraser) is one undo step: the view calls this when it
     /// starts and <see cref="EndGesture"/> when it ends. Both can be called more than once per gesture.
     /// </summary>
     public void BeginGesture() => _history.BeginGroup();
