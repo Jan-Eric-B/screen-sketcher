@@ -3,14 +3,15 @@ using ScreenSketcher.ViewModels;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 
 namespace ScreenSketcher.Overlay
 {
     /// <summary>
     /// Single owner of the overlay window: opens, closes, toggles and saves.
     /// Nothing else shows or hides the window.
+    /// Every open freezes a fresh screenshot of the monitor under the mouse pointer, and the user draws on that screenshot.
     /// Closing only hides the overlay; the drawing is kept for the next open until Ctrl+N or a successful save.
     /// </summary>
     internal sealed class OverlaySession
@@ -27,6 +28,9 @@ namespace ScreenSketcher.Overlay
         private State _state = State.Hidden;
         private bool _windowClosed;
 
+        // The screenshot shown while the overlay is open
+        private Screenshot? _screenshot;
+
         public OverlaySession(MainWindow window, MainWindowViewModel viewModel)
         {
             _window = window;
@@ -41,7 +45,8 @@ namespace ScreenSketcher.Overlay
         }
 
         /// <summary>
-        /// Shows the overlay over the primary screen with the drawing as it was left. If it is already open, only brings it to the front.
+        /// Captures the monitor under the mouse pointer and shows the overlay over it, with the drawing as it was left.
+        /// If it is already open, only brings it to the front.
         /// </summary>
         public void Open()
         {
@@ -57,8 +62,21 @@ namespace ScreenSketcher.Overlay
                 return;
             }
 
-            // Bounds are read on every open, so resolution or scaling changes since the last open are picked up
-            PositionOverPrimaryScreen();
+            // The overlay is hidden here, so it is not in the screenshot
+            try
+            {
+                _screenshot = ScreenCapture.CaptureMonitorUnderCursor();
+                _window.ShowScreenshot(_screenshot);
+            }
+            catch (Exception ex)
+            {
+                _screenshot = null;
+                _window.ClearScreenshot();
+                ErrorLog.Write(ex, "Opening the overlay failed");
+                System.Windows.MessageBox.Show($"The drawing overlay could not be opened.\n\n{ex.Message}", "Screen Sketcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             _state = State.Active;
             _window.Show();
             _window.Activate();
@@ -74,6 +92,10 @@ namespace ScreenSketcher.Overlay
 
             _state = State.Hidden;
             _window.Hide();
+
+            // The next open takes a new screenshot, so do not hold on to this one while sitting in the tray
+            _screenshot = null;
+            _window.ClearScreenshot();
         }
 
         public void Toggle()
@@ -89,12 +111,12 @@ namespace ScreenSketcher.Overlay
         }
 
         /// <summary>
-        /// Captures the screen with the drawing and asks where to save it.
+        /// Asks where to save and writes the screenshot with the drawing as a PNG.
         /// When the image was saved, clears the drawing and closes the overlay; on cancel or error the overlay stays open as it is.
         /// </summary>
         public async Task<SaveResult> SaveAsync()
         {
-            if (_state != State.Active)
+            if (_state != State.Active || _screenshot is null)
                 return new SaveResult.Cancelled();
 
             _state = State.Saving;
@@ -102,8 +124,17 @@ namespace ScreenSketcher.Overlay
 
             try
             {
-                BitmapSource screenshot = await CaptureWithoutChromeAsync();
-                result = await FileSystemInfoService.SaveImageAsync(screenshot);
+                string? path = SaveDialog.AskForPngPath();
+                if (path is null)
+                {
+                    result = new SaveResult.Cancelled();
+                }
+                else
+                {
+                    BitmapSource image = SketchRenderer.Render(_screenshot.Image, _viewModel.Strokes, VisualTreeHelper.GetDpi(_window));
+                    await PngFile.WriteAsync(path, image);
+                    result = new SaveResult.Saved(path);
+                }
             }
             catch (Exception ex)
             {
@@ -131,34 +162,6 @@ namespace ScreenSketcher.Overlay
             }
 
             return result;
-        }
-
-        /// <summary>
-        /// Hides the window chrome, waits until the desktop shows the drawing without it and captures the screen
-        /// </summary>
-        private async Task<BitmapSource> CaptureWithoutChromeAsync()
-        {
-            _window.SetChromeVisible(false);
-            try
-            {
-                await _window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
-                await Task.Delay(50);
-
-                return Win32ScreenCaptureService.CaptureScreen();
-            }
-            finally
-            {
-                _window.SetChromeVisible(true);
-            }
-        }
-
-        private void PositionOverPrimaryScreen()
-        {
-            (double width, double height) = Win32ScreenCaptureService.GetPrimaryScreenSizeInDips();
-            _window.Left = 0;
-            _window.Top = 0;
-            _window.Width = width;
-            _window.Height = height;
         }
 
         private void CanExecuteWhileActive(object sender, CanExecuteRoutedEventArgs e)

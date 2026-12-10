@@ -30,7 +30,7 @@ Built with WPF, .NET 11 and the MVVM pattern. It lives in the system tray until 
 
 - Windows 10 or Windows 11
 - No .NET installation needed, the app is self-contained
-- Currently only the primary monitor is supported
+- The overlay covers one monitor at a time: the one under the mouse pointer
 
 ## Installation
 

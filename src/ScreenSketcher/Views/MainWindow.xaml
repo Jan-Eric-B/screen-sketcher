@@ -14,9 +14,9 @@
         d:DataContext="{d:DesignInstance viewModels:MainWindowViewModel, IsDesignTimeCreatable=True}"
         WindowStyle="None"
         Topmost="True"
-        AllowsTransparency="True"
+        ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="Transparent">
+        Background="Black">
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="ApplicationCommands.Close" />
         <KeyBinding Key="S" Modifiers="Control" Command="ApplicationCommands.Save" />
@@ -31,9 +31,6 @@
             </ResourceDictionary.MergedDictionaries>
 
             <converter:ToolSelectedConverter x:Key="ToolSelectedConverter" />
-
-            <!-- Nearly transparent so the overlay receives mouse input -->
-            <SolidColorBrush x:Key="OverlayBackgroundBrush" Color="#01FFFFFF" />
 
             <!-- Style for tool buttons -->
             <Style x:Key="ToolButtonStyle" TargetType="Button">
@@ -64,33 +61,36 @@
     </Window.Resources>
 
     <Grid>
-        <!-- Outer Border -->
-        <Border x:Name="brdMain" BorderBrush="Red" BorderThickness="2" Background="{StaticResource OverlayBackgroundBrush}">
-            <InkCanvas Name="ikcMain"
-           EditingMode="{Binding CanvasEditingMode}"
-           Background="{StaticResource OverlayBackgroundBrush}"
-           Focusable="False"
-           Cursor="Pen"
-           Strokes="{Binding Strokes}"
-           DefaultDrawingAttributes="{Binding DrawingAttributes}"
-           MouseWheel="InkCanvas_MouseWheel">
-                <i:Interaction.Triggers>
-                    <i:EventTrigger EventName="PreviewMouseDown">
-                        <i:InvokeCommandAction Command="{Binding BeginGestureCommand}" />
-                    </i:EventTrigger>
-                    <i:EventTrigger EventName="PreviewMouseUp">
-                        <i:InvokeCommandAction Command="{Binding EndGestureCommand}" />
-                    </i:EventTrigger>
-                    <i:EventTrigger EventName="LostMouseCapture">
-                        <i:InvokeCommandAction Command="{Binding EndGestureCommand}" />
-                    </i:EventTrigger>
-                </i:Interaction.Triggers>
-            </InkCanvas>
-        </Border>
+        <!-- The frozen screenshot fills the window, which covers its monitor pixel for pixel -->
+        <Image x:Name="imgScreenshot" Stretch="Fill" />
+
+        <!-- Strokes are in the same coordinates as the screenshot, so nothing may sit between the two -->
+        <InkCanvas Name="ikcMain"
+                   EditingMode="{Binding CanvasEditingMode}"
+                   Background="Transparent"
+                   Focusable="False"
+                   Cursor="Pen"
+                   Strokes="{Binding Strokes}"
+                   DefaultDrawingAttributes="{Binding DrawingAttributes}"
+                   MouseWheel="InkCanvas_MouseWheel">
+            <i:Interaction.Triggers>
+                <i:EventTrigger EventName="PreviewMouseDown">
+                    <i:InvokeCommandAction Command="{Binding BeginGestureCommand}" />
+                </i:EventTrigger>
+                <i:EventTrigger EventName="PreviewMouseUp">
+                    <i:InvokeCommandAction Command="{Binding EndGestureCommand}" />
+                </i:EventTrigger>
+                <i:EventTrigger EventName="LostMouseCapture">
+                    <i:InvokeCommandAction Command="{Binding EndGestureCommand}" />
+                </i:EventTrigger>
+            </i:Interaction.Triggers>
+        </InkCanvas>
+
+        <!-- Drawing-mode frame, drawn over the canvas without taking input -->
+        <Border BorderBrush="Red" BorderThickness="2" IsHitTestVisible="False" />
 
         <!-- Toolbox -->
-        <Border x:Name="brdToolbox"
-               HorizontalAlignment="Center"
+        <Border HorizontalAlignment="Center"
                VerticalAlignment="Top"
                Margin="0,10,0,0"
                Background="#191919"
