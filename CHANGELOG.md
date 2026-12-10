@@ -8,11 +8,17 @@ All notable changes to ScreenSketcher are documented here. The format follows [K
 
 ### Added
 
+- Tray menu with Draw, Start with Windows and Exit. Start with Windows can be switched at any time and shares one setting with the installer's startup task.
+- The tray tooltip names the hotkey.
+- A tray notification after saving (click it to show the file in Explorer) and after copying.
 - Copy to clipboard with `Ctrl + C` or the toolbar: copies the screenshot with the drawing and hides the overlay.
 - Toolbar buttons for undo, redo, clear, copy, save and close; their tooltips name the shortcuts.
 
 ### Changed
 
+- The save dialog starts in `Pictures\ScreenSketcher`, then in the folder last used while the app runs. The suggested name is `ScreenSketch_yyyy-MM-dd_HH-mm-ss.png`.
+- The installer starts the app with Windows through the per-user `Run` registry value instead of a Startup folder shortcut, and removes that old shortcut when upgrading.
+- Message boxes carry the app name, belong to the overlay when it is showing, and no longer show technical error text; details go to the error log.
 - The toolbar has the Windows 11 look and follows the light or dark mode, accent color and contrast theme.
 - Strokes are smoothed.
 - The drawing-mode frame uses the accent color instead of red.

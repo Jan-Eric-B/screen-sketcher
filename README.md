@@ -21,9 +21,9 @@ Built with WPF, .NET 11 and the MVVM pattern. It lives in the system tray until 
 - **Adjustable brush size** - Change the size on the fly with `Ctrl + Mouse wheel`.
 - **Undo / Redo** - Step back and forth through your strokes.
 - **Copy to clipboard** - Copy the screenshot with your drawings and paste it into a chat or an email.
-- **Save as PNG** - Save the screenshot together with your drawings (PNG is the only format).
+- **Save as PNG** - Save the screenshot together with your drawings (PNG is the only format). The save dialog starts in `Pictures\ScreenSketcher` and then in the folder you used last. A notification confirms the save; click it to show the file in Explorer.
 - **Global hotkey** - Open the drawing overlay from anywhere with `Ctrl + F8`.
-- **Starts with Windows** - Optional, selectable during installation.
+- **Starts with Windows** - Optional: choose it during installation, or switch it on and off any time in the tray menu.
 
 <img src="docs/images/Showcase_Toolbar.png" alt="ScreenSketcher - Toolbar and color picker">
 
@@ -46,7 +46,7 @@ Prefer no installer? The [Releases](../../releases) page also has a portable zip
 
 ## Uninstall
 
-Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If you use the portable exe, close it from the tray icon and delete the file.
+Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If you use the portable exe, close it from the tray icon (menu: **Exit**) and delete the file.
 
 ## Usage
 
@@ -59,6 +59,8 @@ Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If
 | `Ctrl + C`              | Copy the screenshot with your drawings to the clipboard   |
 | `Ctrl + S`              | Save the screenshot with your drawings                    |
 | `Esc`                   | Hide the overlay (the drawing is kept)                    |
+
+Right-click the tray icon for the menu: **Draw** (same as `Ctrl + F8`), **Start with Windows** (checked when the app starts with Windows) and **Exit**. A left click on the icon opens the overlay. Pointing at the icon shows the hotkey. Windows 11 may keep a new icon in the overflow of the notification area (the arrow next to the clock).
 
 The toolbar at the top of the screen switches between tools, changes the color and has buttons for undo, redo, clear, copy, save and close. Hover over a button to see its shortcut. The toolbar follows the Windows light or dark mode, accent color and contrast theme.
 

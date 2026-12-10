@@ -42,7 +42,7 @@ public sealed partial class App : Application
         OverlayViewModel viewModel = new();
         _overlayWindow = new OverlayWindow(viewModel);
         _trayIcon = new AppTrayIcon(() => _overlaySession?.Open(), () => Shutdown(), _overlayWindow);
-        _overlaySession = new OverlaySession(_overlayWindow, viewModel);
+        _overlaySession = new OverlaySession(_overlayWindow, viewModel, _trayIcon);
 
         RegisterHotkey();
         ListenForSecondInstance();

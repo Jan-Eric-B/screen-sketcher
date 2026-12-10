@@ -1,7 +1,10 @@
 using CommunityToolkit.Mvvm.Input;
 using H.NotifyIcon;
+using H.NotifyIcon.Core;
 using ScreenSketcher.Hotkeys;
 using ScreenSketcher.Services;
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -10,11 +13,17 @@ using System.Windows.Media.Imaging;
 namespace ScreenSketcher.Tray;
 
 /// <summary>
-/// The icon in the notification area: a menu (Draw, Start with Windows, Exit) and a left click that opens the overlay. Must be used on the UI thread.
+/// The icon in the notification area: a menu (Draw, Start with Windows, Exit), a left click that opens the overlay,
+/// and the notifications that confirm a save or a copy. Must be used on the UI thread.
 /// </summary>
 internal sealed class AppTrayIcon : IDisposable
 {
+    private const string Title = "ScreenSketcher";
+
     private readonly TaskbarIcon _icon;
+
+    // The file the last notification is about; clicking the notification shows it in Explorer. Null for notifications without a file.
+    private string? _notifiedFile;
 
     /// <param name="openOverlay">Opens the drawing overlay, from the menu or a left click</param>
     /// <param name="exit">Ends the app</param>
@@ -45,12 +54,54 @@ internal sealed class AppTrayIcon : IDisposable
             LeftClickCommand = new RelayCommand(openOverlay),
             NoLeftClickDelay = true,
         };
+        _icon.TrayBalloonTipClicked += (_, _) => ShowNotifiedFileInExplorer();
 
         // There is no visible window that would create the icon, and efficiency mode would throttle the overlay
         _icon.ForceCreate(enablesEfficiencyMode: false);
     }
 
+    public void NotifySaved(string path)
+    {
+        Notify($"Saved to {Path.GetFileName(path)}", path);
+    }
+
+    public void NotifyCopied()
+    {
+        Notify("Copied to the clipboard", file: null);
+    }
+
     public void Dispose() => _icon.Dispose();
+
+    /// <summary>
+    /// A notification only confirms what the user just did, so a failure to show it must never disturb that
+    /// </summary>
+    private void Notify(string message, string? file)
+    {
+        try
+        {
+            _notifiedFile = file;
+            _icon.ShowNotification(Title, message, NotificationIcon.Info, sound: false, respectQuietTime: false);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write(ex, "Showing a notification failed");
+        }
+    }
+
+    private void ShowNotifiedFileInExplorer()
+    {
+        if (_notifiedFile is null)
+            return;
+
+        try
+        {
+            using Process? explorer = Process.Start("explorer.exe", $"/select,\"{_notifiedFile}\"");
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write(ex, "Showing the saved file in Explorer failed");
+        }
+    }
 
     private static bool ReadAutostart()
     {

@@ -1,4 +1,5 @@
 using ScreenSketcher.Services;
+using ScreenSketcher.Tray;
 using ScreenSketcher.Views;
 using ScreenSketcher.ViewModels;
 using System.ComponentModel;
@@ -27,6 +28,7 @@ internal sealed class OverlaySession
 
     private readonly OverlayWindow _window;
     private readonly OverlayViewModel _viewModel;
+    private readonly AppTrayIcon _trayIcon;
     private State _currentState = State.Hidden;
     private bool _windowClosed;
 
@@ -44,10 +46,11 @@ internal sealed class OverlaySession
         }
     }
 
-    public OverlaySession(OverlayWindow window, OverlayViewModel viewModel)
+    public OverlaySession(OverlayWindow window, OverlayViewModel viewModel, AppTrayIcon trayIcon)
     {
         _window = window;
         _viewModel = viewModel;
+        _trayIcon = trayIcon;
 
         // Esc, Ctrl+S and Ctrl+C in the window, and the toolbar buttons for them, are routed to the session.
         // The ink canvas has its own Copy binding for selected strokes, but it is not focusable, so Ctrl+C reaches the window.
@@ -162,9 +165,10 @@ internal sealed class OverlaySession
 
         switch (result)
         {
-            case SaveResult.Saved:
+            case SaveResult.Saved saved:
                 _viewModel.ResetDrawing();
                 Close();
+                _trayIcon.NotifySaved(saved.Path);
                 break;
 
             case SaveResult.Failed failed:
@@ -204,6 +208,7 @@ internal sealed class OverlaySession
         }
 
         Close();
+        _trayIcon.NotifyCopied();
     }
 
     private void CanExecuteWhileActive(object sender, CanExecuteRoutedEventArgs e)
