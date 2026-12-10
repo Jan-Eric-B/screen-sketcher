@@ -22,14 +22,16 @@ internal sealed class OverlaySession
     {
         Hidden,
         Active,
-        Saving
+        Saving,
+
+        // The window was closed at shutdown and cannot be shown again
+        Closed
     }
 
     private readonly OverlayWindow _window;
     private readonly OverlayViewModel _viewModel;
     private readonly AppTrayIcon _trayIcon;
     private State _currentState = State.Hidden;
-    private bool _windowClosed;
 
     // The toolbar buttons for Copy, Save and Close ask CanExecuteWhileActive, so they must ask again whenever the state changes
     private State CurrentState
@@ -55,7 +57,7 @@ internal sealed class OverlaySession
         _window.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (_, _) => Copy(), CanExecuteWhileActive));
 
         _window.Closing += OnWindowClosing;
-        _window.Closed += (_, _) => _windowClosed = true;
+        _window.Closed += (_, _) => CurrentState = State.Closed;
     }
 
     /// <summary>
@@ -64,9 +66,6 @@ internal sealed class OverlaySession
     /// </summary>
     public void Open()
     {
-        if (_windowClosed)
-            return;
-
         if (CurrentState != State.Hidden)
         {
             if (CurrentState == State.Active)
@@ -99,7 +98,7 @@ internal sealed class OverlaySession
     /// </summary>
     private void Close()
     {
-        if (_windowClosed || CurrentState != State.Active)
+        if (CurrentState != State.Active)
             return;
 
         CurrentState = State.Hidden;
@@ -153,7 +152,12 @@ internal sealed class OverlaySession
             // Disabling took the keyboard focus away, and the window's shortcuts only work while it has it
             _window.IsEnabled = true;
             _window.Focus();
-            CurrentState = State.Active;
+
+            // Unless the window was closed meanwhile
+            if (CurrentState == State.Saving)
+            {
+                CurrentState = State.Active;
+            }
         }
 
         if (path is null)
