@@ -46,7 +46,9 @@ Prefer no installer? The [Releases](../../releases) page also has a portable zip
 
 ## Uninstall
 
-Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If you use the portable exe, close it from the tray icon (menu: **Exit**) and delete the file.
+Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If you use the portable exe, close it from the tray icon (menu: **Exit**) and delete the file. Untick **Start with Windows** in the tray menu first, otherwise Windows keeps a startup entry that points to the deleted file.
+
+The single-file exe unpacks the .NET runtime to `%TEMP%\.net\ScreenSketcher` (about 186 MB per version). Old versions' folders are not removed automatically. After uninstalling, you can delete this folder.
 
 ## Usage
 
@@ -94,13 +96,13 @@ To build the installer, publish first, then compile `setup/setup.iss` (it packag
 - **Text tool** - Add labels to the drawing.
 - **Multi-monitor support** - Draw on every connected screen.
 - **More brush styles**
-- **Settings** - Configurable hotkeys and preset color palettes.
 
 ## Dependencies
 
 | Library                                                                       | License            | Purpose                  |
 | ----------------------------------------------------------------------------- | ------------------ | ------------------------ |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet)           | MIT                | MVVM architecture        |
+| [H.NotifyIcon.Wpf](https://github.com/HavenDV/H.NotifyIcon)                   | MIT                | Tray icon                |
 | [Microsoft.Xaml.Behaviors.Wpf](https://github.com/microsoft/XamlBehaviorsWpf) | MIT                | Used by PixiEditor.ColorPicker |
 | [PixiEditor.ColorPicker](https://github.com/PixiEditor/ColorPicker)           | MIT                | Color picker control     |
 | [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)  | MIT                | Toolbar icons            |
