@@ -54,11 +54,11 @@ Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If
 | `Ctrl + F8`             | Open or hide the drawing overlay (or click the tray icon) |
 | `Ctrl + Mouse wheel`    | Change the brush size                                     |
 | `Ctrl + Z` / `Ctrl + Y` | Undo / redo                                               |
-| `Ctrl + N`              | Start a new drawing                                       |
+| `Ctrl + N`              | Clear the drawing (`Ctrl + Z` brings it back)             |
 | `Ctrl + S`              | Save the screenshot with your drawings                    |
-| `Esc`                   | Hide the overlay (the drawing is kept until `Ctrl + N`)   |
+| `Esc`                   | Hide the overlay (the drawing is kept)                    |
 
-Use the toolbar at the top of the screen to switch between tools and change the color.
+The toolbar at the top of the screen switches between tools, changes the color and has buttons for undo, redo, clear, save and close. Hover over a button to see its shortcut. The toolbar follows the Windows light or dark mode, accent color and contrast theme.
 
 ## Known limitations
 

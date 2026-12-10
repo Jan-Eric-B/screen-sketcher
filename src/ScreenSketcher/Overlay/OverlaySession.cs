@@ -13,7 +13,7 @@ namespace ScreenSketcher.Overlay;
 /// Single owner of the overlay window: opens, closes, toggles and saves.
 /// Nothing else shows or hides the window.
 /// Every open freezes a fresh screenshot of the monitor under the mouse pointer, and the user draws on that screenshot.
-/// Closing only hides the overlay; the drawing is kept for the next open until Ctrl+N or a successful save.
+/// Closing only hides the overlay; the drawing is kept for the next open until it is cleared or saved.
 /// </summary>
 internal sealed class OverlaySession
 {
@@ -26,18 +26,29 @@ internal sealed class OverlaySession
 
     private readonly OverlayWindow _window;
     private readonly OverlayViewModel _viewModel;
-    private State _state = State.Hidden;
+    private State _currentState = State.Hidden;
     private bool _windowClosed;
 
     // The screenshot shown while the overlay is open
     private Screenshot? _screenshot;
+
+    // The toolbar buttons for Save and Close ask CanExecuteWhileActive, so they must ask again whenever the state changes
+    private State CurrentState
+    {
+        get => _currentState;
+        set
+        {
+            _currentState = value;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
 
     public OverlaySession(OverlayWindow window, OverlayViewModel viewModel)
     {
         _window = window;
         _viewModel = viewModel;
 
-        // Esc and Ctrl+S in the window are routed to the session
+        // Esc and Ctrl+S in the window, and the toolbar buttons for them, are routed to the session
         _window.CommandBindings.Add(new CommandBinding(ApplicationCommands.Close, (_, _) => Close(), CanExecuteWhileActive));
         _window.CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, async (_, _) => await SaveAsync(), CanExecuteWhileActive));
 
@@ -54,9 +65,9 @@ internal sealed class OverlaySession
         if (_windowClosed)
             return;
 
-        if (_state != State.Hidden)
+        if (CurrentState != State.Hidden)
         {
-            if (_state == State.Active)
+            if (CurrentState == State.Active)
             {
                 _window.Activate();
             }
@@ -78,7 +89,7 @@ internal sealed class OverlaySession
             return;
         }
 
-        _state = State.Active;
+        CurrentState = State.Active;
         _window.Show();
         _window.Activate();
     }
@@ -88,10 +99,10 @@ internal sealed class OverlaySession
     /// </summary>
     public void Close()
     {
-        if (_windowClosed || _state != State.Active)
+        if (_windowClosed || CurrentState != State.Active)
             return;
 
-        _state = State.Hidden;
+        CurrentState = State.Hidden;
         _window.Hide();
 
         // The next open takes a new screenshot, so do not hold on to this one while sitting in the tray
@@ -101,7 +112,7 @@ internal sealed class OverlaySession
 
     public void Toggle()
     {
-        if (_state == State.Hidden)
+        if (CurrentState == State.Hidden)
         {
             Open();
         }
@@ -117,10 +128,10 @@ internal sealed class OverlaySession
     /// </summary>
     public async Task<SaveResult> SaveAsync()
     {
-        if (_state != State.Active || _screenshot is null)
+        if (CurrentState != State.Active || _screenshot is null)
             return new SaveResult.Cancelled();
 
-        _state = State.Saving;
+        CurrentState = State.Saving;
         SaveResult result;
 
         try
@@ -143,7 +154,7 @@ internal sealed class OverlaySession
         }
         finally
         {
-            _state = State.Active;
+            CurrentState = State.Active;
         }
 
         switch (result)
@@ -167,7 +178,7 @@ internal sealed class OverlaySession
 
     private void CanExecuteWhileActive(object sender, CanExecuteRoutedEventArgs e)
     {
-        e.CanExecute = _state == State.Active;
+        e.CanExecute = CurrentState == State.Active;
         e.Handled = true;
     }
 

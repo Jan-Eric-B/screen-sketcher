@@ -6,8 +6,16 @@ All notable changes to ScreenSketcher are documented here. The format follows [K
 
 ## [0.1.0]
 
+### Added
+
+- Toolbar buttons for undo, redo, clear, save and close; their tooltips name the shortcuts.
+
 ### Changed
 
+- The toolbar has the Windows 11 look and follows the light or dark mode, accent color and contrast theme.
+- Strokes are smoothed.
+- The drawing-mode frame uses the accent color instead of red.
+- Clearing the drawing (`Ctrl + N`) can be undone.
 - The overlay now draws on a frozen screenshot of the monitor under the mouse pointer.
 - The installer installs the 64-bit app and requires Windows 10 version 1809 or later.
 - The installer closes a running ScreenSketcher before upgrading.

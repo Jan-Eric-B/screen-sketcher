@@ -49,6 +49,7 @@ internal sealed partial class OverlayViewModel : ObservableObject
 
     /// <summary>
     /// Ink settings for the current tool. While erasing they are not used, so they stay those of the brush.
+    /// Strokes are smoothed into curves (FitToCurve) instead of joining the input points with straight lines.
     /// </summary>
     public DrawingAttributes DrawingAttributes => CurrentTool == DrawingTool.Highlighter
         ? new DrawingAttributes
@@ -57,7 +58,8 @@ internal sealed partial class OverlayViewModel : ObservableObject
             Width = DrawingThickness * HighlighterTipWidthRatio,
             Height = DrawingThickness * HighlighterTipHeightRatio,
             StylusTip = StylusTip.Rectangle,
-            IsHighlighter = true
+            IsHighlighter = true,
+            FitToCurve = true
         }
         : new DrawingAttributes
         {
@@ -65,7 +67,8 @@ internal sealed partial class OverlayViewModel : ObservableObject
             Width = DrawingThickness,
             Height = DrawingThickness,
             StylusTip = StylusTip.Ellipse,
-            IsHighlighter = false
+            IsHighlighter = false,
+            FitToCurve = true
         };
 
     /// <summary>
@@ -83,6 +86,7 @@ internal sealed partial class OverlayViewModel : ObservableObject
             UndoCommand.NotifyCanExecuteChanged();
             RedoCommand.NotifyCanExecuteChanged();
         };
+        Strokes.StrokesChanged += (_, _) => ClearCommand.NotifyCanExecuteChanged();
     }
 
     // A pointer gesture on the canvas (a stroke, one drag of the eraser) is one undo step
@@ -103,9 +107,16 @@ internal sealed partial class OverlayViewModel : ObservableObject
     private bool CanRedo() => _history.CanRedo;
 
     /// <summary>
-    /// Starts a new drawing: removes the strokes and forgets the history, so undo cannot bring back the old drawing
+    /// Removes all strokes as one step, so a misclick on Clear can be undone
     /// </summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanClear))]
+    private void Clear() => Strokes.Clear();
+
+    private bool CanClear() => Strokes.Count != 0;
+
+    /// <summary>
+    /// Starts a new drawing after the old one was saved: removes the strokes and forgets the history, so undo cannot bring back the old drawing
+    /// </summary>
     public void ResetDrawing()
     {
         Strokes.Clear();

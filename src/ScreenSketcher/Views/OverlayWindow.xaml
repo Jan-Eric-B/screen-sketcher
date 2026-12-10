@@ -11,6 +11,7 @@
         xmlns:colorpicker="clr-namespace:ColorPicker;assembly=ColorPicker"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance viewModels:OverlayViewModel}"
+        Title="Screen Sketcher"
         WindowStyle="None"
         Topmost="True"
         ResizeMode="NoResize"
@@ -19,7 +20,7 @@
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="ApplicationCommands.Close" />
         <KeyBinding Key="S" Modifiers="Control" Command="ApplicationCommands.Save" />
-        <KeyBinding Key="N" Modifiers="Control" Command="{Binding ResetDrawingCommand}" />
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding ClearCommand}" />
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
         <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
     </Window.InputBindings>
@@ -32,33 +33,67 @@
 
             <views:IsEqualConverter x:Key="IsEqualConverter" />
 
-            <!-- Tool buttons: the content is the icon geometry, filled with the foreground -->
-            <Style x:Key="ToolButtonStyle" TargetType="RadioButton">
-                <Setter Property="Width" Value="30" />
-                <Setter Property="Height" Value="30" />
-                <Setter Property="Margin" Value="2" />
-                <Setter Property="Foreground" Value="White" />
-                <Setter Property="Background" Value="Transparent" />
+            <!--
+                Toolbar buttons show only an icon: the content is the icon geometry, filled with the foreground.
+                All colours are Fluent theme resources, so the bar follows light, dark and contrast themes and the accent colour.
+            -->
+            <Style x:Key="ToolbarButtonStyle" TargetType="ButtonBase">
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="Margin" Value="1,0" />
+                <Setter Property="Background" Value="{DynamicResource SubtleFillColorTransparentBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
+                <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
                 <Setter Property="Template">
                     <Setter.Value>
-                        <ControlTemplate TargetType="RadioButton">
-                            <Border Background="{TemplateBinding Background}">
-                                <Path Width="20"
+                        <ControlTemplate TargetType="ButtonBase">
+                            <Border x:Name="Chrome"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="{DynamicResource ControlCornerRadius}">
+                                <Path x:Name="Icon"
+                                      Width="20"
                                       Height="20"
                                       Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
                                       Fill="{TemplateBinding Foreground}" />
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Background" Value="#FF909090" />
+                                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                                 </Trigger>
-                                <Trigger Property="IsChecked" Value="True">
-                                    <Setter Property="Background" Value="#FF717171" />
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                                    <Setter TargetName="Icon" Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Trigger>
+                                <!-- Selected tool -->
+                                <Trigger Property="ToggleButton.IsChecked" Value="True">
+                                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                    <Setter TargetName="Icon" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                </Trigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="ToggleButton.IsChecked" Value="True" />
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+                                </MultiTrigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Icon" Property="Fill" Value="{DynamicResource TextFillColorDisabledBrush}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+            </Style>
+
+            <Style x:Key="ToolButtonStyle" TargetType="RadioButton" BasedOn="{StaticResource ToolbarButtonStyle}" />
+
+            <!-- Vertical line between groups of the toolbar -->
+            <Style x:Key="ToolbarSeparatorStyle" TargetType="Rectangle">
+                <Setter Property="Width" Value="1" />
+                <Setter Property="Height" Value="20" />
+                <Setter Property="Margin" Value="6,0" />
+                <Setter Property="Fill" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
             </Style>
         </ResourceDictionary>
     </Window.Resources>
@@ -89,45 +124,98 @@
             </i:Interaction.Triggers>
         </InkCanvas>
 
-        <!-- Drawing-mode frame, drawn over the canvas without taking input -->
-        <Border BorderBrush="Red" BorderThickness="2" IsHitTestVisible="False" />
+        <!-- Thin accent frame that marks the frozen screen as drawing mode, drawn over the canvas without taking input -->
+        <Border BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="2" IsHitTestVisible="False" />
 
-        <!-- Toolbox -->
-        <Border HorizontalAlignment="Center"
-               VerticalAlignment="Top"
-               Margin="0,10,0,0"
-               Background="#191919"
-              
-               Padding="10,5">
-            <StackPanel Orientation="Horizontal">
+        <!-- Toolbar -->
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0">
+            <!-- The shadow is on its own layer, so the effect does not soften the icons and text -->
+            <Border Background="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.3" />
+                </Border.Effect>
+            </Border>
 
-                <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+            <Border BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource OverlayCornerRadius}"
+                    Padding="4">
+                <StackPanel Orientation="Horizontal" AutomationProperties.Name="Drawing toolbar" KeyboardNavigation.TabNavigation="Cycle">
+                    <!-- Tools -->
                     <RadioButton Style="{StaticResource ToolButtonStyle}"
                                  Content="{StaticResource BrushIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Brush}}"
+                                 AutomationProperties.Name="Brush"
                                  ToolTip="Brush" />
                     <RadioButton Style="{StaticResource ToolButtonStyle}"
                                  Content="{StaticResource HighlighterIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Highlighter}}"
+                                 AutomationProperties.Name="Highlighter"
                                  ToolTip="Highlighter" />
                     <RadioButton Style="{StaticResource ToolButtonStyle}"
                                  Content="{StaticResource EraserIcon}"
                                  IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Eraser}}"
+                                 AutomationProperties.Name="Eraser"
                                  ToolTip="Eraser" />
+
+                    <Rectangle Style="{StaticResource ToolbarSeparatorStyle}" />
+
+                    <!-- Colour and size -->
+                    <colorpicker:PortableColorPicker x:Name="InkColorPicker"
+                                                     Width="28"
+                                                     Height="28"
+                                                     Margin="4,0"
+                                                     ShowAlpha="True"
+                                                     SelectedColor="{Binding CurrentColor, Mode=TwoWay}"
+                                                     Style="{StaticResource DefaultColorPickerStyle}"
+                                                     FontSize="12"
+                                                     ToolTip="Color">
+                        <colorpicker:PortableColorPicker.Resources>
+                            <Style TargetType="ToggleButton" />
+                        </colorpicker:PortableColorPicker.Resources>
+                    </colorpicker:PortableColorPicker>
+                    <!-- Wide enough for "Size: 500px", so the bar does not change width while resizing -->
+                    <TextBlock MinWidth="76"
+                               Margin="4,0"
+                               VerticalAlignment="Center"
+                               TextAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="{Binding DrawingThickness, StringFormat='Size: {0}px'}"
+                               ToolTip="Ctrl + mouse wheel changes the size" />
+
+                    <Rectangle Style="{StaticResource ToolbarSeparatorStyle}" />
+
+                    <!-- Actions -->
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Content="{StaticResource UndoIcon}"
+                            Command="{Binding UndoCommand}"
+                            AutomationProperties.Name="Undo"
+                            ToolTip="Undo (Ctrl+Z)" />
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Content="{StaticResource RedoIcon}"
+                            Command="{Binding RedoCommand}"
+                            AutomationProperties.Name="Redo"
+                            ToolTip="Redo (Ctrl+Y)" />
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Content="{StaticResource ClearIcon}"
+                            Command="{Binding ClearCommand}"
+                            AutomationProperties.Name="Clear drawing"
+                            ToolTip="Clear drawing (Ctrl+N)" />
+
+                    <Rectangle Style="{StaticResource ToolbarSeparatorStyle}" />
+
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Content="{StaticResource SaveIcon}"
+                            Command="ApplicationCommands.Save"
+                            AutomationProperties.Name="Save"
+                            ToolTip="Save as PNG (Ctrl+S)" />
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Content="{StaticResource CloseIcon}"
+                            Command="ApplicationCommands.Close"
+                            AutomationProperties.Name="Close"
+                            ToolTip="Close (Esc). The drawing is kept." />
                 </StackPanel>
-
-                <!-- Color Picker -->
-                <colorpicker:PortableColorPicker Width="30" Height="30"
-                                                 Margin="0,0,5,0"
-                                                 ShowAlpha="True"
-                                                 SelectedColor="{Binding CurrentColor, Mode=TwoWay}"
-                                                 Style="{StaticResource DefaultColorPickerStyle}" />
-
-                <!-- Brush size -->
-                <TextBlock Foreground="White"
-                   VerticalAlignment="Center"
-                   Text="{Binding DrawingThickness, StringFormat='Size: {0}px'}" />
-            </StackPanel>
-        </Border>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

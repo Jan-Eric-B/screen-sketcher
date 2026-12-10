@@ -3,6 +3,7 @@ using ScreenSketcher.ViewModels;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Interop;
 
@@ -31,6 +32,12 @@ internal sealed partial class OverlayWindow : Window
         // The canvas picks up a new shape for the next erase gesture and updates its eraser cursor itself.
         Ink.EraserShape = viewModel.CreateEraserShape();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+
+        // Keyboard focus and screen readers land on the picker's inner button, which has no name of its own
+        if (InkColorPicker.FindName("toggleButton") is UIElement colorButton)
+        {
+            AutomationProperties.SetName(colorButton, "Color");
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
