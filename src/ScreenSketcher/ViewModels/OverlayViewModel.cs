@@ -85,9 +85,6 @@ internal sealed partial class OverlayViewModel : ObservableObject
         };
     }
 
-    [RelayCommand]
-    private void SelectTool(DrawingTool tool) => CurrentTool = tool;
-
     // A pointer gesture on the canvas (a stroke, one drag of the eraser) is one undo step
     [RelayCommand]
     private void BeginGesture() => _history.BeginGroup();

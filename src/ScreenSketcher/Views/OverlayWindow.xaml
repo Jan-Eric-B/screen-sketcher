@@ -5,9 +5,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:icons="clr-namespace:ScreenSketcher.Resources.Icons"
+        xmlns:views="clr-namespace:ScreenSketcher.Views"
         xmlns:viewModels="clr-namespace:ScreenSketcher.ViewModels"
-        xmlns:converter="clr-namespace:ScreenSketcher.Converter"
         xmlns:sketching="clr-namespace:ScreenSketcher.Sketching"
         xmlns:colorpicker="clr-namespace:ColorPicker;assembly=ColorPicker"
         mc:Ignorable="d"
@@ -28,27 +27,32 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="pack://application:,,,/ColorPicker;component/Styles/DefaultColorPickerStyle.xaml" />
+                <ResourceDictionary Source="/Resources/Icons.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <converter:ToolSelectedConverter x:Key="ToolSelectedConverter" />
+            <views:IsEqualConverter x:Key="IsEqualConverter" />
 
-            <!-- Style for tool buttons -->
-            <Style x:Key="ToolButtonStyle" TargetType="Button">
+            <!-- Tool buttons: the content is the icon geometry, filled with the foreground -->
+            <Style x:Key="ToolButtonStyle" TargetType="RadioButton">
                 <Setter Property="Width" Value="30" />
                 <Setter Property="Height" Value="30" />
                 <Setter Property="Margin" Value="2" />
                 <Setter Property="Foreground" Value="White" />
+                <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Template">
                     <Setter.Value>
-                        <ControlTemplate TargetType="Button">
+                        <ControlTemplate TargetType="RadioButton">
                             <Border Background="{TemplateBinding Background}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Path Width="20"
+                                      Height="20"
+                                      Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                      Fill="{TemplateBinding Foreground}" />
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter Property="Background" Value="#FF909090" />
                                 </Trigger>
-                                <Trigger Property="Tag" Value="Selected">
+                                <Trigger Property="IsChecked" Value="True">
                                     <Setter Property="Background" Value="#FF717171" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
@@ -98,27 +102,18 @@
             <StackPanel Orientation="Horizontal">
 
                 <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
-                    <Button Style="{StaticResource ToolButtonStyle}"
-                            Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static sketching:DrawingTool.Brush}"
-                            Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Brush}"
-                            ToolTip="Brush">
-                        <icons:HighlighterIcon />
-                    </Button>
-                    <Button Style="{StaticResource ToolButtonStyle}"
-                            Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static sketching:DrawingTool.Highlighter}"
-                            Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Highlighter}"
-                            ToolTip="Highlighter">
-                        <icons:BrushIcon />
-                    </Button>
-                    <Button Style="{StaticResource ToolButtonStyle}"
-                            Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static sketching:DrawingTool.Eraser}"
-                            Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Eraser}"
-                            ToolTip="Eraser">
-                        <icons:EraserIcon />
-                    </Button>
+                    <RadioButton Style="{StaticResource ToolButtonStyle}"
+                                 Content="{StaticResource BrushIcon}"
+                                 IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Brush}}"
+                                 ToolTip="Brush" />
+                    <RadioButton Style="{StaticResource ToolButtonStyle}"
+                                 Content="{StaticResource HighlighterIcon}"
+                                 IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Highlighter}}"
+                                 ToolTip="Highlighter" />
+                    <RadioButton Style="{StaticResource ToolButtonStyle}"
+                                 Content="{StaticResource EraserIcon}"
+                                 IsChecked="{Binding CurrentTool, Converter={StaticResource IsEqualConverter}, ConverterParameter={x:Static sketching:DrawingTool.Eraser}}"
+                                 ToolTip="Eraser" />
                 </StackPanel>
 
                 <!-- Color Picker -->

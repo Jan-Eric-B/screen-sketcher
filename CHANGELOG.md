@@ -24,6 +24,7 @@ All notable changes to ScreenSketcher are documented here. The format follows [K
 - The overlay is created and closed by the app, which removes duplicate windows.
 - The global hotkey is registered reliably.
 - The tray icon is loaded from the exe.
+- The brush and highlighter buttons show their own icons (they were swapped).
 
 [Unreleased]: https://github.com/Jan-Eric-B/screen-sketcher/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Jan-Eric-B/screen-sketcher/compare/v0.0.2...v0.1.0

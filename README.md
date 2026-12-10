@@ -99,6 +99,7 @@ To build the installer, publish first, then compile `setup/setup.iss` (it packag
 | [Microsoft.Xaml.Behaviors.Wpf](https://github.com/microsoft/XamlBehaviorsWpf) | MIT                | Event to command binding |
 | [Ookii.Dialogs.Wpf](https://github.com/ookii-dialogs/ookii-dialogs-wpf)       | BSD-3-Clause       | Save file dialog         |
 | [PixiEditor.ColorPicker](https://github.com/PixiEditor/ColorPicker)           | MIT                | Color picker control     |
+| [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)  | MIT                | Toolbar icons            |
 | [Inno Setup](https://github.com/jrsoftware/issrc)                             | Inno Setup License | Windows installer        |
 
 The license texts of the libraries and the bundled .NET runtime are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which the installer copies next to the app.
