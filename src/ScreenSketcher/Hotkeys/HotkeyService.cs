@@ -5,23 +5,24 @@ using System.Windows.Interop;
 namespace ScreenSketcher.Hotkeys;
 
 /// <summary>
-/// The global hotkey (Ctrl+F8). Owns a message-only window that receives the hotkey, so it works
+/// The global hotkey (Win+Shift+D, reachable with the left hand alone). Owns a message-only window that receives the hotkey, so it works
 /// independently of the overlay window. Must be created, used and disposed on the UI thread.
 /// </summary>
 internal sealed partial class HotkeyService : IDisposable
 {
     /// <summary>
-    /// The hotkey as shown to the user; keep in sync with the two constants below
+    /// The hotkey as shown to the user; keep in sync with the modifier and key constants below
     /// </summary>
-    public const string DisplayText = "Ctrl+F8";
+    public const string DisplayText = "Win+Shift+D";
 
     public const int ERROR_HOTKEY_ALREADY_REGISTERED = 1409;
 
-    private const uint MOD_CONTROL = 0x0002;
+    private const uint MOD_SHIFT = 0x0004;
+    private const uint MOD_WIN = 0x0008;
 
     // Holding the keys down does not send repeated WM_HOTKEY messages
     private const uint MOD_NOREPEAT = 0x4000;
-    private const uint VK_F8 = 0x77;
+    private const uint VK_D = 0x44;
 
     private const int WM_HOTKEY = 0x0312;
 
@@ -53,7 +54,7 @@ internal sealed partial class HotkeyService : IDisposable
     /// </exception>
     public void Register()
     {
-        if (!RegisterHotKey(_source.Handle, HotkeyId, MOD_CONTROL | MOD_NOREPEAT, VK_F8))
+        if (!RegisterHotKey(_source.Handle, HotkeyId, MOD_WIN | MOD_SHIFT | MOD_NOREPEAT, VK_D))
         {
             int error = Marshal.GetLastPInvokeError();
             throw new Win32Exception(error, $"RegisterHotKey failed (error {error}).");
