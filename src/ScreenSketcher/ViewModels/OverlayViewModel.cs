@@ -10,7 +10,7 @@ namespace ScreenSketcher.ViewModels;
 /// <summary>
 /// Drawing state of the overlay: tool, colour, size, strokes and undo history.
 /// The ink settings are derived from the tool, colour and size, so they can never disagree with them.
-/// Window mechanics (showing, hiding, bounds, saving) live in <see cref="Overlay.OverlaySession"/>.
+/// Showing, hiding, copying and saving live in <see cref="Overlay.OverlaySession"/>, the window bounds in <see cref="Views.OverlayWindow"/>.
 /// </summary>
 internal sealed partial class OverlayViewModel : ObservableObject
 {

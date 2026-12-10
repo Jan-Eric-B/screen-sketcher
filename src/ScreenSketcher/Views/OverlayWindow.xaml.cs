@@ -6,6 +6,8 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace ScreenSketcher.Views;
 
@@ -67,6 +69,12 @@ internal sealed partial class OverlayWindow : Window
     }
 
     public void ClearScreenshot() => ScreenshotImage.Source = null;
+
+    /// <summary>
+    /// The shown screenshot with the strokes drawn over it, at the screenshot's pixel size
+    /// </summary>
+    public BitmapSource RenderSketch() =>
+        SketchRenderer.Render((BitmapSource)ScreenshotImage.Source, _viewModel.Strokes, VisualTreeHelper.GetDpi(this));
 
     protected override void OnSourceInitialized(EventArgs e)
     {

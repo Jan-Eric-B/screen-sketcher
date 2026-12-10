@@ -6,7 +6,6 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace ScreenSketcher.Overlay;
@@ -31,9 +30,6 @@ internal sealed class OverlaySession
     private readonly AppTrayIcon _trayIcon;
     private State _currentState = State.Hidden;
     private bool _windowClosed;
-
-    // The screenshot shown while the overlay is open
-    private Screenshot? _screenshot;
 
     // The toolbar buttons for Copy, Save and Close ask CanExecuteWhileActive, so they must ask again whenever the state changes
     private State CurrentState
@@ -83,12 +79,10 @@ internal sealed class OverlaySession
         // The overlay is hidden here, so it is not in the screenshot
         try
         {
-            _screenshot = ScreenCapture.CaptureMonitorUnderCursor();
-            _window.ShowScreenshot(_screenshot);
+            _window.ShowScreenshot(ScreenCapture.CaptureMonitorUnderCursor());
         }
         catch (Exception ex)
         {
-            _screenshot = null;
             _window.ClearScreenshot();
             ErrorLog.Write(ex, "Opening the overlay failed");
             UserMessage.Show(null, $"The drawing overlay could not be opened. Please try again.\n\n{UserMessage.LogHint}", MessageBoxImage.Warning);
@@ -112,7 +106,6 @@ internal sealed class OverlaySession
         _window.Hide();
 
         // The next open takes a new screenshot, so do not hold on to this one while sitting in the tray
-        _screenshot = null;
         _window.ClearScreenshot();
     }
 
@@ -134,7 +127,7 @@ internal sealed class OverlaySession
     /// </summary>
     public async Task<SaveResult> SaveAsync()
     {
-        if (CurrentState != State.Active || _screenshot is null)
+        if (CurrentState != State.Active)
             return new SaveResult.Cancelled();
 
         CurrentState = State.Saving;
@@ -149,7 +142,7 @@ internal sealed class OverlaySession
             }
             else
             {
-                BitmapSource image = SketchRenderer.Render(_screenshot.Image, _viewModel.Strokes, VisualTreeHelper.GetDpi(_window));
+                BitmapSource image = _window.RenderSketch();
                 await PngFile.WriteAsync(path, image);
                 result = new SaveResult.Saved(path);
             }
@@ -189,12 +182,12 @@ internal sealed class OverlaySession
     /// </summary>
     public void Copy()
     {
-        if (CurrentState != State.Active || _screenshot is null)
+        if (CurrentState != State.Active)
             return;
 
         try
         {
-            BitmapSource image = SketchRenderer.Render(_screenshot.Image, _viewModel.Strokes, VisualTreeHelper.GetDpi(_window));
+            BitmapSource image = _window.RenderSketch();
             Clipboard.SetImage(image);
         }
         catch (Exception ex)
