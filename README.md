@@ -18,9 +18,9 @@ Built with WPF, .NET 11 and the MVVM pattern. It lives in the system tray until 
 - **Draw on screen** - Draw directly over anything that is currently visible.
 - **Drawing tools** - Brush, highlighter and eraser.
 - **Color picker** - Pick any color, including transparency.
-- **Adjustable brush size** - Change the size on the fly with the mouse wheel.
+- **Adjustable brush size** - Change the size on the fly with `Ctrl + Mouse wheel`.
 - **Undo / Redo** - Step back and forth through your strokes.
-- **Save as PNG** - Save the screenshot together with your drawings.
+- **Save as PNG** - Save the screenshot together with your drawings (PNG is the only format).
 - **Global hotkey** - Open the drawing overlay from anywhere with `Ctrl + F8`.
 - **Starts with Windows** - Optional, selectable during installation.
 
@@ -38,8 +38,14 @@ Built with WPF, .NET 11 and the MVVM pattern. It lives in the system tray until 
 2. Run the installer.
 3. Launch ScreenSketcher. It appears in the system tray.
 
+Prefer no installer? The [Releases](../../releases) page also has a portable zip with the single `ScreenSketcher.exe`. Each release lists SHA256 checksums in `SHA256SUMS.txt`.
+
 > [!NOTE]
 > The installer is not code-signed, so Windows SmartScreen may show a warning on first launch. Click **More info** → **Run anyway**.
+
+## Uninstall
+
+Remove ScreenSketcher under **Settings** → **Apps** → **Installed apps**. If you use the portable exe, close it from the tray icon and delete the file.
 
 ## Usage
 
@@ -53,6 +59,12 @@ Built with WPF, .NET 11 and the MVVM pattern. It lives in the system tray until 
 | `Esc`                   | Hide the overlay (the drawing is kept until `Ctrl + N`)   |
 
 Use the toolbar at the top of the screen to switch between tools and change the color.
+
+## Known limitations
+
+- The installer is not code-signed, so SmartScreen warns on first launch.
+- The overlay covers only the monitor under the mouse pointer.
+- Video and animations freeze while you draw, because the overlay is a still screenshot.
 
 ## Building from Source
 
