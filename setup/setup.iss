@@ -35,7 +35,7 @@ LicenseFile=..\LICENSE.txt
 OutputDir=..\setup_output
 OutputBaseFilename=ScreenSketcher_Setup_{#MyAppVersion}
 SetupIconFile={#MyAppIcon}
-; The exe is published uncompressed, so this is the only compression step
+; The exe is already compressed (EnableCompressionInSingleFile); lzma2 still shrinks the setup a little
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

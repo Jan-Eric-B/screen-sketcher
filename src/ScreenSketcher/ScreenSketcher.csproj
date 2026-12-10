@@ -27,11 +27,12 @@
   </PropertyGroup>
 
   <!-- Release builds (and dotnet publish -c Release) produce a self-contained single-file x64 exe; Debug builds stay plain.
-       The exe is not compressed (EnableCompressionInSingleFile): the installer compresses it, and compressing twice only costs startup time. -->
+       The exe is compressed to keep it small on disk (about 85 MB instead of 204 MB); the installer's lzma2 still saves a little on top. -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- WPF's DirectWriteForwarder.dll is a mixed-mode assembly that cannot run from inside the bundle (checked: IncludeNativeLibrariesForSelfExtract
          crashes at startup with BadImageFormatException, or FileNotFoundException when the dll is left next to the exe), so everything is extracted -->
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
