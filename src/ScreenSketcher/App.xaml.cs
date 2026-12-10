@@ -9,10 +9,10 @@ namespace ScreenSketcher
     public partial class App : System.Windows.Application, IDisposable
     {
         private bool _disposed;
-        private readonly NotifyIcon _notifyIcon;
-        private readonly MainWindow _mainWindow;
-        private readonly Icon _trayIcon;
-        private readonly HwndSource _source;
+        private NotifyIcon? _notifyIcon;
+        private MainWindow _mainWindow = null!;
+        private Icon? _trayIcon;
+        private HwndSource? _source;
         private const int HOTKEY_ID = 9000;
 
         [DllImport("User32.dll", SetLastError = true)]
@@ -27,8 +27,10 @@ namespace ScreenSketcher
             [In] IntPtr hWnd,
             [In] int id);
 
-        public App()
+        protected override void OnStartup(StartupEventArgs e)
         {
+            base.OnStartup(e);
+
             _mainWindow = new();
 
             string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Icons", "Icon.ico");
@@ -156,9 +158,9 @@ namespace ScreenSketcher
             {
                 UnregisterHotKey();
                 _source?.Dispose();
-                _notifyIcon.Dispose();
-                _trayIcon.Dispose();
-                _mainWindow.Close();
+                _notifyIcon?.Dispose();
+                _trayIcon?.Dispose();
+                _mainWindow?.Close();
                 _disposed = true;
             }
         }
