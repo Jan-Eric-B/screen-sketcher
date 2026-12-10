@@ -1,4 +1,4 @@
-﻿<Window x:Class="ScreenSketcher.MainWindow"
+﻿<Window x:Class="ScreenSketcher.Views.OverlayWindow"
         x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -8,10 +8,10 @@
         xmlns:icons="clr-namespace:ScreenSketcher.Resources.Icons"
         xmlns:viewModels="clr-namespace:ScreenSketcher.ViewModels"
         xmlns:converter="clr-namespace:ScreenSketcher.Converter"
-        xmlns:enums="clr-namespace:ScreenSketcher.Enums"
+        xmlns:sketching="clr-namespace:ScreenSketcher.Sketching"
         xmlns:colorpicker="clr-namespace:ColorPicker;assembly=ColorPicker"
         mc:Ignorable="d"
-        d:DataContext="{d:DesignInstance viewModels:MainWindowViewModel, IsDesignTimeCreatable=True}"
+        d:DataContext="{d:DesignInstance viewModels:OverlayViewModel}"
         WindowStyle="None"
         Topmost="True"
         ResizeMode="NoResize"
@@ -41,7 +41,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}" CornerRadius="0">
+                            <Border Background="{TemplateBinding Background}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <ControlTemplate.Triggers>
@@ -50,7 +50,6 @@
                                 </Trigger>
                                 <Trigger Property="Tag" Value="Selected">
                                     <Setter Property="Background" Value="#FF717171" />
-                                    <Setter Property="Foreground" Value="White" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -62,10 +61,10 @@
 
     <Grid>
         <!-- The frozen screenshot fills the window, which covers its monitor pixel for pixel -->
-        <Image x:Name="imgScreenshot" Stretch="Fill" />
+        <Image x:Name="ScreenshotImage" Stretch="Fill" />
 
         <!-- Strokes are in the same coordinates as the screenshot, so nothing may sit between the two -->
-        <InkCanvas Name="ikcMain"
+        <InkCanvas x:Name="Ink"
                    EditingMode="{Binding CanvasEditingMode}"
                    Background="Transparent"
                    Focusable="False"
@@ -94,28 +93,28 @@
                VerticalAlignment="Top"
                Margin="0,10,0,0"
                Background="#191919"
-               CornerRadius="0"
+              
                Padding="10,5">
             <StackPanel Orientation="Horizontal">
 
                 <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
-                    <Button x:Name="brushTool" Style="{StaticResource ToolButtonStyle}"
+                    <Button Style="{StaticResource ToolButtonStyle}"
                             Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static enums:DrawingTool.Brush}"
+                            CommandParameter="{x:Static sketching:DrawingTool.Brush}"
                             Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Brush}"
                             ToolTip="Brush">
                         <icons:HighlighterIcon />
                     </Button>
-                    <Button x:Name="highlighterTool" Style="{StaticResource ToolButtonStyle}"
+                    <Button Style="{StaticResource ToolButtonStyle}"
                             Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static enums:DrawingTool.Highlighter}"
+                            CommandParameter="{x:Static sketching:DrawingTool.Highlighter}"
                             Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Highlighter}"
                             ToolTip="Highlighter">
                         <icons:BrushIcon />
                     </Button>
-                    <Button x:Name="eraserTool" Style="{StaticResource ToolButtonStyle}"
+                    <Button Style="{StaticResource ToolButtonStyle}"
                             Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static enums:DrawingTool.Eraser}"
+                            CommandParameter="{x:Static sketching:DrawingTool.Eraser}"
                             Tag="{Binding CurrentTool, Converter={StaticResource ToolSelectedConverter}, ConverterParameter=Eraser}"
                             ToolTip="Eraser">
                         <icons:EraserIcon />
@@ -124,16 +123,15 @@
 
                 <!-- Color Picker -->
                 <colorpicker:PortableColorPicker Width="30" Height="30"
-                        Margin="0,0,5,0"
-                        ShowAlpha="True"
-                        SelectedColor="{Binding CurrentColor, Mode=TwoWay}"
-                                 Style="{StaticResource DefaultColorPickerStyle}" />
+                                                 Margin="0,0,5,0"
+                                                 ShowAlpha="True"
+                                                 SelectedColor="{Binding CurrentColor, Mode=TwoWay}"
+                                                 Style="{StaticResource DefaultColorPickerStyle}" />
 
                 <!-- Brush size -->
-                <TextBlock x:Name="tbDrawingThickness"
-                          Foreground="White"
-                          VerticalAlignment="Center"
-                          Text="{Binding DrawingThickness, StringFormat='Size: {0}px'}" />
+                <TextBlock Foreground="White"
+                   VerticalAlignment="Center"
+                   Text="{Binding DrawingThickness, StringFormat='Size: {0}px'}" />
             </StackPanel>
         </Border>
     </Grid>
