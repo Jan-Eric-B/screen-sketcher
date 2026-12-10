@@ -5,9 +5,9 @@ using ScreenSketcher.Hotkeys;
 using ScreenSketcher.Services;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace ScreenSketcher.Tray;
@@ -16,9 +16,10 @@ namespace ScreenSketcher.Tray;
 /// The icon in the notification area: a menu (Draw, Start with Windows, Exit), a left click that opens the overlay,
 /// and the notifications that confirm a save or a copy. Must be used on the UI thread.
 /// </summary>
-internal sealed class AppTrayIcon : IDisposable
+internal sealed partial class AppTrayIcon : IDisposable
 {
     private const string Title = "ScreenSketcher";
+    private const int SM_CXSMICON = 49;
 
     private readonly TaskbarIcon _icon;
 
@@ -27,8 +28,7 @@ internal sealed class AppTrayIcon : IDisposable
 
     /// <param name="openOverlay">Opens the drawing overlay, from the menu or a left click</param>
     /// <param name="exit">Ends the app</param>
-    /// <param name="dpiSource">Any visual of the app; tells the DPI for picking the icon size</param>
-    public AppTrayIcon(Action openOverlay, Action exit, Visual dpiSource)
+    public AppTrayIcon(Action openOverlay, Action exit)
     {
         MenuItem draw = new() { Header = $"Draw ({HotkeyService.DisplayText})" };
         draw.Click += (_, _) => openOverlay();
@@ -46,7 +46,7 @@ internal sealed class AppTrayIcon : IDisposable
 
         _icon = new TaskbarIcon
         {
-            IconSource = LoadIconFrame(dpiSource),
+            IconSource = LoadIconFrame(),
             ToolTipText = $"ScreenSketcher - {HotkeyService.DisplayText} to draw",
             ContextMenu = menu,
 
@@ -136,19 +136,24 @@ internal sealed class AppTrayIcon : IDisposable
     }
 
     /// <summary>
-    /// The ico holds several sizes; hand the tray the frame that fits the small icon size at the current DPI,
+    /// The ico holds several sizes; hand the tray the frame that fits the small icon size at the system DPI,
     /// so Windows does not have to scale a larger one
     /// </summary>
-    private static BitmapFrame LoadIconFrame(Visual dpiSource)
+    private static BitmapFrame LoadIconFrame()
     {
         BitmapDecoder decoder = BitmapDecoder.Create(
             new Uri("pack://application:,,,/Resources/Icons/Icon.ico"),
             BitmapCreateOptions.None,
             BitmapCacheOption.OnLoad);
 
-        double pixels = SystemParameters.SmallIconWidth * VisualTreeHelper.GetDpi(dpiSource).DpiScaleX;
+        // In physical pixels at the system DPI, which is what a per-monitor aware process gets from GetSystemMetrics
+        // and what the taskbar of the primary monitor uses
+        int pixels = GetSystemMetrics(SM_CXSMICON);
 
-        return decoder.Frames.OrderBy(frame => frame.PixelWidth).FirstOrDefault(frame => frame.PixelWidth >= pixels - 0.5)
+        return decoder.Frames.OrderBy(frame => frame.PixelWidth).FirstOrDefault(frame => frame.PixelWidth >= pixels)
             ?? decoder.Frames[^1];
     }
+
+    [LibraryImport("user32.dll")]
+    private static partial int GetSystemMetrics(int index);
 }
